@@ -14,7 +14,7 @@
 | **Base models** | OpenAI Whisper (ASR), Meta MMS-TTS `facebook/mms-tts-khk` (TTS) |
 | **Data** | FLEURS, Common Voice, and the project's own medical recordings (10 speakers) |
 | **Compute** | Google Colab (free T4 GPU), see [notebooks/medical_speech_colab.ipynb](notebooks/medical_speech_colab.ipynb) |
-| **Current status** | Pipeline code done. Speaker 1 of 10 recorded (117 of 1166 files, all passed QC). No training results yet. |
+| **Current status** | Pipeline code done. Speaker 1 of 10 recorded (117 of 1166 files, all passed QC). Dataset built. First test training run started, no results yet. |
 
 ## 2. Objectives
 
@@ -102,14 +102,14 @@ Generated folders (not in git): `data/asr/` (dataset), `outputs/` (trained model
 | ID | Task | Files | Status |
 |---|---|---|---|
 | 3.1 | Text normalizer (numbers, units, punctuation) | [mn_text.py](mn_text.py) | ✅ |
-| 3.2 | Merge FLEURS, Common Voice and own data | [01_prepare_data.py](01_prepare_data.py) → `data/asr/` | 🔧 |
+| 3.2 | Merge FLEURS, Common Voice and own data | [01_prepare_data.py](01_prepare_data.py) → `data/asr/` | ✅ (train, validation, test, medical_test built) |
 | 3.3 | Hold out whole speakers for testing (spk09, spk10) | [01_prepare_data.py](01_prepare_data.py), `load_custom()` (now a random 10% split) | ⬜ |
 
 ### WP4: ASR model
 | ID | Task | Files | Status |
 |---|---|---|---|
 | 4.1 | Baseline evaluation of whisper-small | [02_eval_asr.py](02_eval_asr.py) | 🔧 |
-| 4.2 | First fine-tune (spk01 data) | [03_finetune_whisper.py](03_finetune_whisper.py) → `outputs/whisper-small-mn/` | 🔧 |
+| 4.2 | First fine-tune (spk01 data) | [03_finetune_whisper.py](03_finetune_whisper.py) → `outputs/whisper-small-mn/` | 🔧 50-step test run started locally (`outputs/whisper-test/`), no loss logged yet; full run on Colab to do |
 | 4.3 | Full fine-tune (all speakers) | [03_finetune_whisper.py](03_finetune_whisper.py) | ⬜ |
 | 4.4 | Try whisper-medium (if GPU allows) | [03_finetune_whisper.py](03_finetune_whisper.py) | ⬜ |
 | 4.5 | Error analysis (drug names, numbers, units) | [02_eval_asr.py](02_eval_asr.py), [04_transcribe.py](04_transcribe.py) | ⬜ |
