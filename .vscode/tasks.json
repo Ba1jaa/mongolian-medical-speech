@@ -1,0 +1,19 @@
+{
+  // Terminal > Run Task...
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "TensorBoard (training progress)",
+      "type": "shell",
+      "command": "${workspaceFolder}/.venv/bin/tensorboard --logdir outputs",
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "Install packages into .venv",
+      "type": "shell",
+      "command": "python3.11 -m venv .venv && .venv/bin/pip install -r requirements.txt",
+      "problemMatcher": []
+    }
+  ]
+}

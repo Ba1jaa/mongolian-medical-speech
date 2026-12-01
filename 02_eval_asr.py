@@ -7,6 +7,9 @@ Examples:
   python 02_eval_asr.py --model outputs/whisper-small-mn/final --data data/asr --split medical_test
 """
 import argparse
+import os
+
+os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")
 
 import evaluate
 import torch
@@ -27,7 +30,8 @@ ds = load_from_disk(args.data)[args.split]
 if args.max_samples:
     ds = ds.select(range(min(args.max_samples, len(ds))))
 
-device = 0 if torch.cuda.is_available() else -1
+device = "cuda" if torch.cuda.is_available() else ("mps" if torch.backends.mps.is_available() else "cpu")
+print("Running on:", device)
 refs = [normalize_text(s) for s in ds["sentence"]]
 hyps = []
 
@@ -37,7 +41,7 @@ if "mms" in args.model.lower() or "wav2vec" in args.model.lower() or "xls-r" in 
     if "mms" in args.model.lower():
         processor.tokenizer.set_target_lang(args.mms_lang)
         model.load_adapter(args.mms_lang)
-    model.to("cuda" if device == 0 else "cpu").eval()
+    model.to(device).eval()
     for ex in ds:
         a = ex["audio"]
         inputs = processor(a["array"], sampling_rate=a["sampling_rate"], return_tensors="pt")

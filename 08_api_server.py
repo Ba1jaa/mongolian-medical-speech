@@ -29,7 +29,7 @@ TTS_MODEL = os.getenv("TTS_MODEL", "facebook/mms-tts-khk")
 app = FastAPI(title="Mongolian Speech API")
 
 asr = pipeline("automatic-speech-recognition", model=ASR_MODEL,
-               device=0 if torch.cuda.is_available() else -1, chunk_length_s=30,
+               device="cuda" if torch.cuda.is_available() else ("mps" if torch.backends.mps.is_available() else "cpu"), chunk_length_s=30,
                generate_kwargs={"language": "mongolian", "task": "transcribe"})
 tts_model = VitsModel.from_pretrained(TTS_MODEL).eval()
 tts_tok = AutoTokenizer.from_pretrained(TTS_MODEL)

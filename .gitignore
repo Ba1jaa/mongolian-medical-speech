@@ -7,3 +7,4 @@ my_data/wavs/
 my_data/test_wavs/
 my_data/consent_signed/
 __pycache__/
+.venv/

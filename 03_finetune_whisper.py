@@ -1,11 +1,29 @@
 """
 Step 3 - Fine-tune Whisper for Mongolian ASR.
 
+Works on an NVIDIA GPU (CUDA), an Apple Silicon Mac (MPS) or CPU.
+
 Free Colab/Kaggle T4 (16 GB):   --model openai/whisper-small  (defaults below work)
 Bigger GPU (24 GB+):            --model openai/whisper-medium --batch 4 --accum 4
+Mac with 8 GB memory (M1/M2):   see the "Local Mac" presets below
 
   python 03_finetune_whisper.py --data data/asr --out outputs/whisper-small-mn
+
+Local Mac presets:
+  # quick test that everything works (a few minutes)
+  python 03_finetune_whisper.py --model openai/whisper-base --steps 50 --batch 2 --accum 1 \
+      --eval_steps 50 --eval_samples 20 --out outputs/whisper-test
+  # real local run, whisper-base (~5 GB memory, ~18 s per step on an M2 -> ~5 h)
+  python 03_finetune_whisper.py --model openai/whisper-base --steps 1000 --batch 2 --accum 8 \
+      --eval_steps 500 --eval_samples 100 --out outputs/whisper-base-mn
+  # whisper-small on 8 GB: works, but slow and close to the memory limit
+  python 03_finetune_whisper.py --model openai/whisper-small --steps 2000 --batch 1 --accum 16 \
+      --eval_steps 500 --eval_samples 100 --out outputs/whisper-small-mn
 """
+import os
+
+os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")  # run unsupported ops on CPU instead of crashing
+
 import argparse
 from dataclasses import dataclass
 from typing import Any, Dict, List
@@ -25,13 +43,29 @@ ap.add_argument("--steps", type=int, default=4000)
 ap.add_argument("--batch", type=int, default=8)
 ap.add_argument("--accum", type=int, default=2)
 ap.add_argument("--lr", type=float, default=1e-5)
+ap.add_argument("--warmup", type=int, default=-1, help="warmup steps; -1 = 10%% of --steps (max 500)")
+ap.add_argument("--eval_steps", type=int, default=1000, help="evaluate and save a checkpoint every N steps")
+ap.add_argument("--eval_samples", type=int, default=0, help="use only N validation examples (0 = all); smaller = faster")
+ap.add_argument("--resume", action="store_true", help="continue from the last checkpoint in --out")
 args = ap.parse_args()
+
+if torch.cuda.is_available():
+    device = "cuda"
+elif torch.backends.mps.is_available():
+    device = "mps"
+else:
+    device = "cpu"
+print(f"Training on: {device}")
 
 fe = WhisperFeatureExtractor.from_pretrained(args.model)
 tok = WhisperTokenizer.from_pretrained(args.model, language="mongolian", task="transcribe")
 processor = WhisperProcessor.from_pretrained(args.model, language="mongolian", task="transcribe")
 
 ds = load_from_disk(args.data)
+train_ds = ds["train"]
+eval_ds = ds["validation"]
+if args.eval_samples:
+    eval_ds = eval_ds.shuffle(seed=42).select(range(min(args.eval_samples, len(eval_ds))))
 
 
 def prepare(batch):
@@ -41,7 +75,9 @@ def prepare(batch):
     return batch
 
 
-ds = ds.map(prepare, remove_columns=["audio", "sentence"])
+# Only the splits used for training are converted (test splits are evaluated with 02_eval_asr.py).
+train_ds = train_ds.map(prepare, remove_columns=["audio", "sentence"], desc="features: train")
+eval_ds = eval_ds.map(prepare, remove_columns=["audio", "sentence"], desc="features: validation")
 
 
 @dataclass
@@ -80,22 +116,25 @@ model.generation_config.task = "transcribe"
 model.generation_config.forced_decoder_ids = None
 model.config.use_cache = False  # needed with gradient checkpointing
 
+warmup = args.warmup if args.warmup >= 0 else min(500, args.steps // 10)
+
 targs = Seq2SeqTrainingArguments(
     output_dir=args.out,
     per_device_train_batch_size=args.batch,
     gradient_accumulation_steps=args.accum,
     learning_rate=args.lr,
-    warmup_steps=500,
+    warmup_steps=warmup,
     max_steps=args.steps,
     gradient_checkpointing=True,
-    fp16=torch.cuda.is_available(),
+    fp16=(device == "cuda"),           # MPS and CPU train in fp32
+    dataloader_pin_memory=(device == "cuda"),
     eval_strategy="steps",
-    per_device_eval_batch_size=8,
+    per_device_eval_batch_size=args.batch,
     predict_with_generate=True,
     generation_max_length=225,
-    save_steps=1000,
-    eval_steps=1000,
-    logging_steps=25,
+    save_steps=args.eval_steps,
+    eval_steps=args.eval_steps,
+    logging_steps=min(25, args.eval_steps),
     report_to=["tensorboard"],
     load_best_model_at_end=True,
     metric_for_best_model="wer",
@@ -106,14 +145,14 @@ targs = Seq2SeqTrainingArguments(
 trainer = Seq2SeqTrainer(
     model=model,
     args=targs,
-    train_dataset=ds["train"],
-    eval_dataset=ds["validation"],
+    train_dataset=train_ds,
+    eval_dataset=eval_ds,
     data_collator=Collator(processor, model.config.decoder_start_token_id),
     compute_metrics=compute_metrics,
     processing_class=processor.feature_extractor,
 )
 
-trainer.train()  # to resume after a crash: trainer.train(resume_from_checkpoint=True)
+trainer.train(resume_from_checkpoint=True if args.resume else None)
 trainer.save_model(f"{args.out}/final")
 processor.save_pretrained(f"{args.out}/final")
 print("Saved fine-tuned model to", f"{args.out}/final")

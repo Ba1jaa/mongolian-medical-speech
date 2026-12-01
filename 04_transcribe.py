@@ -15,7 +15,7 @@ ap.add_argument("--audio", required=True)
 args = ap.parse_args()
 
 pipe = pipeline("automatic-speech-recognition", model=args.model,
-                device=0 if torch.cuda.is_available() else -1,
+                device="cuda" if torch.cuda.is_available() else ("mps" if torch.backends.mps.is_available() else "cpu"),
                 chunk_length_s=30,
                 generate_kwargs={"language": "mongolian", "task": "transcribe"})
 print(pipe(args.audio)["text"])

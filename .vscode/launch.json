@@ -1,0 +1,87 @@
+{
+  // Run and Debug panel (Cmd+Shift+D): pick a step, press the green ▶ (or F5).
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "1. Test text normalizer",
+      "type": "debugpy", "request": "launch", "console": "integratedTerminal",
+      "program": "${workspaceFolder}/mn_text.py"
+    },
+    {
+      "name": "2. Prepare dataset (FLEURS + Common Voice + my_data)",
+      "type": "debugpy", "request": "launch", "console": "integratedTerminal",
+      "program": "${workspaceFolder}/01_prepare_data.py",
+      "args": ["--out", "data/asr", "--custom_csv", "my_data/metadata.csv", "--custom_dir", "my_data/wavs"]
+    },
+    {
+      "name": "3a. Baseline: whisper-base on medical_test",
+      "type": "debugpy", "request": "launch", "console": "integratedTerminal",
+      "program": "${workspaceFolder}/02_eval_asr.py",
+      "args": ["--model", "openai/whisper-base", "--data", "data/asr", "--split", "medical_test"]
+    },
+    {
+      "name": "3b. Baseline: whisper-base on test (200 samples)",
+      "type": "debugpy", "request": "launch", "console": "integratedTerminal",
+      "program": "${workspaceFolder}/02_eval_asr.py",
+      "args": ["--model", "openai/whisper-base", "--data", "data/asr", "--split", "test", "--max_samples", "200"]
+    },
+    {
+      "name": "3c. Baseline: whisper-small on medical_test",
+      "type": "debugpy", "request": "launch", "console": "integratedTerminal",
+      "program": "${workspaceFolder}/02_eval_asr.py",
+      "args": ["--model", "openai/whisper-small", "--data", "data/asr", "--split", "medical_test"]
+    },
+    {
+      "name": "4a. Train: quick test (whisper-base, 50 steps)",
+      "type": "debugpy", "request": "launch", "console": "integratedTerminal",
+      "program": "${workspaceFolder}/03_finetune_whisper.py",
+      "args": ["--model", "openai/whisper-base", "--steps", "50", "--batch", "2", "--accum", "1",
+               "--eval_steps", "50", "--eval_samples", "20", "--out", "outputs/whisper-test"]
+    },
+    {
+      "name": "4b. Train: whisper-base (1000 steps, ~5 h)",
+      "type": "debugpy", "request": "launch", "console": "integratedTerminal",
+      "program": "${workspaceFolder}/03_finetune_whisper.py",
+      "args": ["--model", "openai/whisper-base", "--steps", "1000", "--batch", "2", "--accum", "8",
+               "--eval_steps", "500", "--eval_samples", "100", "--out", "outputs/whisper-base-mn"]
+    },
+    {
+      "name": "4c. Train: resume whisper-base after a stop",
+      "type": "debugpy", "request": "launch", "console": "integratedTerminal",
+      "program": "${workspaceFolder}/03_finetune_whisper.py",
+      "args": ["--model", "openai/whisper-base", "--steps", "1000", "--batch", "2", "--accum", "8",
+               "--eval_steps", "500", "--eval_samples", "100", "--out", "outputs/whisper-base-mn", "--resume"]
+    },
+    {
+      "name": "5a. Evaluate fine-tuned whisper-base on medical_test",
+      "type": "debugpy", "request": "launch", "console": "integratedTerminal",
+      "program": "${workspaceFolder}/02_eval_asr.py",
+      "args": ["--model", "outputs/whisper-base-mn/final", "--data", "data/asr", "--split", "medical_test"]
+    },
+    {
+      "name": "5b. Evaluate fine-tuned whisper-base on test (200 samples)",
+      "type": "debugpy", "request": "launch", "console": "integratedTerminal",
+      "program": "${workspaceFolder}/02_eval_asr.py",
+      "args": ["--model", "outputs/whisper-base-mn/final", "--data", "data/asr", "--split", "test", "--max_samples", "200"]
+    },
+    {
+      "name": "5c. Transcribe one recording",
+      "type": "debugpy", "request": "launch", "console": "integratedTerminal",
+      "program": "${workspaceFolder}/04_transcribe.py",
+      "args": ["--model", "outputs/whisper-base-mn/final", "--audio", "my_data/wavs/spk01_0001.wav"]
+    },
+    {
+      "name": "6. Text-to-speech (MMS)",
+      "type": "debugpy", "request": "launch", "console": "integratedTerminal",
+      "program": "${workspaceFolder}/05_tts_baseline.py",
+      "args": ["--text", "Өвчтөнд өдөрт 2 удаа 5 мг өгнө", "--out", "outputs/hello.wav"]
+    },
+    {
+      "name": "7. API server (http://localhost:8000/docs)",
+      "type": "debugpy", "request": "launch", "console": "integratedTerminal",
+      "module": "uvicorn",
+      "args": ["08_api_server:app", "--host", "127.0.0.1", "--port", "8000"],
+      "env": { "ASR_MODEL": "outputs/whisper-base-mn/final", "TTS_MODEL": "facebook/mms-tts-khk" }
+    }
+  ]
+}
