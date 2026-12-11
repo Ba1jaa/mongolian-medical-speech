@@ -47,6 +47,7 @@ ap.add_argument("--warmup", type=int, default=-1, help="warmup steps; -1 = 10%% 
 ap.add_argument("--eval_steps", type=int, default=1000, help="evaluate and save a checkpoint every N steps")
 ap.add_argument("--eval_samples", type=int, default=0, help="use only N validation examples (0 = all); smaller = faster")
 ap.add_argument("--resume", action="store_true", help="continue from the last checkpoint in --out")
+ap.add_argument("--allow_cpu", action="store_true", help="train even without a GPU (very slow)")
 args = ap.parse_args()
 
 if torch.cuda.is_available():
@@ -56,6 +57,19 @@ elif torch.backends.mps.is_available():
 else:
     device = "cpu"
 print(f"Training on: {device}")
+
+if device == "cpu" and not args.allow_cpu:
+    raise SystemExit(
+        "\nSTOP: no GPU found. Training on CPU would take days.\n"
+        "  Colab: Runtime -> Change runtime type -> T4 GPU -> Save, then run the setup cells again.\n"
+        "  (Add --allow_cpu to train on CPU anyway.)")
+
+if not os.path.exists(os.path.join(args.data, "dataset_dict.json")):
+    raise SystemExit(
+        f"\nSTOP: dataset not found at {args.data}\n"
+        "  Build it first:\n"
+        f"    python 01_prepare_data.py --out \"{args.data}\" --custom_csv my_data/metadata.csv --custom_dir my_data/wavs\n"
+        "  On Colab also check that Google Drive is mounted (section 1).")
 
 fe = WhisperFeatureExtractor.from_pretrained(args.model)
 tok = WhisperTokenizer.from_pretrained(args.model, language="mongolian", task="transcribe")
