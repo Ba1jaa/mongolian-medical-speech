@@ -3,6 +3,7 @@ Step 9 - Demo for presentations: Mongolian medical speech-to-text and text-to-sp
 
   python 09_demo.py                      # opens http://127.0.0.1:7860
   ASR_MODEL=outputs/whisper-small-mn/final python 09_demo.py
+  PUBLIC=1 ASR_MODEL=Blgn94/whisper-small-mn-v3 python 09_demo.py   # public link, no private recordings
 
 Tabs:
   1. Speech -> Text : record or upload audio; compares the original Whisper with the
@@ -24,7 +25,11 @@ from transformers import AutoTokenizer, VitsModel, pipeline
 
 from mn_text import normalize_text, tts_text
 
+# PUBLIC=1: make a temporary public link (gradio.live) and hide the private example recordings.
+PUBLIC = os.getenv("PUBLIC") == "1"
 FT_MODEL = os.getenv("ASR_MODEL", "outputs/whisper-base-mn/final")
+# Our own fine-tunes live in outputs/; anything else is a public Mongolian model from the Hub.
+FT_NAME = "Fine-tuned model (ours)" if FT_MODEL.startswith("outputs/") else "Mongolian-trained Whisper"
 BASE_MODEL = os.getenv("BASE_MODEL", "openai/whisper-base")
 TTS_MODEL = os.getenv("TTS_MODEL", "facebook/mms-tts-mon")
 DEVICE = "cuda" if torch.cuda.is_available() else ("mps" if torch.backends.mps.is_available() else "cpu")
@@ -54,7 +59,7 @@ def transcribe(audio_path, reference):
         import jiwer
         ref = normalize_text(reference)
         rows = []
-        for name, hyp in (("Original Whisper", base), ("Fine-tuned (ours)", ft)):
+        for name, hyp in (("Original Whisper", base), (FT_NAME, ft)):
             h = normalize_text(hyp) or "∅"
             rows.append(f"| {name} | {100 * jiwer.wer(ref, h):.0f}% | {100 * jiwer.cer(ref, h):.0f}% |")
         score = "| Model | WER | CER |\n|---|---|---|\n" + "\n".join(rows)
@@ -78,6 +83,8 @@ def results_table():
         m = re.search(r"Model: (\S+) \| split: (\S+) \| n=(\d+)\s+WER: ([\d.]+)%\s+CER: ([\d.]+)%", txt)
         if m:
             rows.append(f"| {m[1]} | {m[2]} | {m[3]} | {float(m[4]):.1f}% | {float(m[5]):.1f}% |")
+    if not rows and os.path.exists("results_summary.md"):  # online Space: no logs, fixed table
+        return open("results_summary.md", encoding="utf-8").read()
     if not rows:
         return "No results yet. Run `02_eval_asr.py ... --save results/<name>.csv > results/<name>.log`."
     return ("| Model | Test set | Sentences | WER ↓ | CER ↓ |\n|---|---|---|---|---|\n" + "\n".join(rows) +
@@ -88,7 +95,7 @@ def results_table():
 # Example recordings: medical sentences from the held-out medical_test split (local only).
 EXAMPLES = []
 meta = "my_data/metadata.csv"
-if os.path.exists(meta):
+if os.path.exists(meta) and not PUBLIC:
     import csv
     wanted = ["spk01_0034.wav", "spk01_0080.wav", "spk01_0003.wav", "spk01_0053.wav", "spk01_0039.wav"]
     texts = {r["path"]: r["text"] for r in csv.DictReader(open(meta, encoding="utf-8"))}
@@ -114,7 +121,7 @@ with gr.Blocks(title="Mongolian Medical Speech") as demo:
                 ref_in = gr.Textbox(label="Correct text (optional, to compute WER/CER)")
                 btn = gr.Button("Transcribe", variant="primary")
             with gr.Column():
-                ft_out = gr.Textbox(label=f"✅ Fine-tuned model ({FT_MODEL})", lines=3)
+                ft_out = gr.Textbox(label=f"✅ {FT_NAME} ({FT_MODEL})", lines=3)
                 base_out = gr.Textbox(label=f"Original model ({BASE_MODEL})", lines=3)
                 score_out = gr.Markdown()
         btn.click(transcribe, [audio_in, ref_in], [ft_out, base_out, score_out])
@@ -132,4 +139,5 @@ with gr.Blocks(title="Mongolian Medical Speech") as demo:
         gr.Button("Refresh").click(results_table, None, res_md)
 
 if __name__ == "__main__":
-    demo.launch(server_name="127.0.0.1", server_port=int(os.getenv("PORT", "7860")))
+    demo.launch(server_name=os.getenv("GRADIO_SERVER_NAME", "127.0.0.1"), server_port=int(os.getenv("PORT", "7860")),
+                share=PUBLIC)
