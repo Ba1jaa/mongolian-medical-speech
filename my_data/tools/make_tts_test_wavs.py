@@ -1,4 +1,4 @@
-"""Make REAL Mongolian test recordings with Meta MMS-TTS (facebook/mms-tts-khk).
+"""Make REAL Mongolian test recordings with Meta MMS-TTS (facebook/mms-tts-mon).
 
 Reads planned sentences aloud with a synthetic voice and saves them, named as in
 recording_plan.csv, into test_wavs/. Use them to test the whole pipeline
@@ -36,8 +36,8 @@ try:
 except Exception:
     print("mn_text.py not found: numbers and units will be read as-is (may sound wrong)")
 
-tok = AutoTokenizer.from_pretrained("facebook/mms-tts-khk")
-model = VitsModel.from_pretrained("facebook/mms-tts-khk").eval()
+tok = AutoTokenizer.from_pretrained("facebook/mms-tts-mon")
+model = VitsModel.from_pretrained("facebook/mms-tts-mon").eval()
 sr_in = model.config.sampling_rate
 os.makedirs(a.out, exist_ok=True)
 plan = list(csv.DictReader(open(a.plan, encoding="utf-8")))

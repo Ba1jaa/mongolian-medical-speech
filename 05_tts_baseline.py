@@ -9,18 +9,18 @@ import scipy.io.wavfile as wavfile
 import torch
 from transformers import AutoTokenizer, VitsModel
 
-from mn_text import normalize_text
+from mn_text import normalize_text, tts_text
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--text", required=True)
 ap.add_argument("--out", default="tts_out.wav")
-ap.add_argument("--model", default="facebook/mms-tts-khk")
+ap.add_argument("--model", default="facebook/mms-tts-mon")
 args = ap.parse_args()
 
 model = VitsModel.from_pretrained(args.model).eval()
 tok = AutoTokenizer.from_pretrained(args.model)
 
-text = normalize_text(args.text)
+text = tts_text(args.text)
 print("Normalized text:", text)
 inputs = tok(text, return_tensors="pt")
 with torch.no_grad():

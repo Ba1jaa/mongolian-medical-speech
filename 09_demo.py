@@ -1,0 +1,135 @@
+"""
+Step 9 - Demo for presentations: Mongolian medical speech-to-text and text-to-speech.
+
+  python 09_demo.py                      # opens http://127.0.0.1:7860
+  ASR_MODEL=outputs/whisper-small-mn/final python 09_demo.py
+
+Tabs:
+  1. Speech -> Text : record or upload audio; compares the original Whisper with the
+                      fine-tuned model side by side.
+  2. Text -> Speech : type Mongolian medical text, hear it (Meta MMS, Mongolian).
+  3. Results        : WER / CER table from results/*.log (made by 02_eval_asr.py).
+"""
+import glob
+import os
+import re
+
+os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")
+
+import gradio as gr
+import librosa
+import numpy as np
+import torch
+from transformers import AutoTokenizer, VitsModel, pipeline
+
+from mn_text import normalize_text, tts_text
+
+FT_MODEL = os.getenv("ASR_MODEL", "outputs/whisper-base-mn/final")
+BASE_MODEL = os.getenv("BASE_MODEL", "openai/whisper-base")
+TTS_MODEL = os.getenv("TTS_MODEL", "facebook/mms-tts-mon")
+DEVICE = "cuda" if torch.cuda.is_available() else ("mps" if torch.backends.mps.is_available() else "cpu")
+
+print("Device:", DEVICE)
+print("Loading fine-tuned ASR:", FT_MODEL)
+GEN = {"language": "mongolian", "task": "transcribe", "max_new_tokens": 128}
+asr_ft = pipeline("automatic-speech-recognition", model=FT_MODEL, device=DEVICE,
+                  chunk_length_s=30, generate_kwargs=GEN)
+print("Loading original ASR:", BASE_MODEL)
+asr_base = pipeline("automatic-speech-recognition", model=BASE_MODEL, device=DEVICE,
+                    chunk_length_s=30, generate_kwargs=GEN)
+print("Loading TTS:", TTS_MODEL)
+tts_model = VitsModel.from_pretrained(TTS_MODEL).eval()
+tts_tok = AutoTokenizer.from_pretrained(TTS_MODEL)
+
+
+def transcribe(audio_path, reference):
+    if not audio_path:
+        return "Record or upload audio first.", "", ""
+    audio, _ = librosa.load(audio_path, sr=16000, mono=True)
+    inp = lambda: {"raw": audio.copy(), "sampling_rate": 16000}  # pipeline mutates its input
+    ft = asr_ft(inp())["text"].strip()
+    base = asr_base(inp())["text"].strip()
+    score = ""
+    if reference and reference.strip():
+        import jiwer
+        ref = normalize_text(reference)
+        rows = []
+        for name, hyp in (("Original Whisper", base), ("Fine-tuned (ours)", ft)):
+            h = normalize_text(hyp) or "∅"
+            rows.append(f"| {name} | {100 * jiwer.wer(ref, h):.0f}% | {100 * jiwer.cer(ref, h):.0f}% |")
+        score = "| Model | WER | CER |\n|---|---|---|\n" + "\n".join(rows)
+    return ft, base, score
+
+
+def speak(text):
+    if not text or not text.strip():
+        return None, ""
+    norm = tts_text(text)
+    inputs = tts_tok(norm, return_tensors="pt")
+    with torch.no_grad():
+        wav = tts_model(**inputs).waveform[0].numpy()
+    return (tts_model.config.sampling_rate, wav.astype(np.float32)), normalize_text(text)
+
+
+def results_table():
+    rows = []
+    for log in sorted(glob.glob("results/*.log")):
+        txt = open(log, encoding="utf-8").read()
+        m = re.search(r"Model: (\S+) \| split: (\S+) \| n=(\d+)\s+WER: ([\d.]+)%\s+CER: ([\d.]+)%", txt)
+        if m:
+            rows.append(f"| {m[1]} | {m[2]} | {m[3]} | {float(m[4]):.1f}% | {float(m[5]):.1f}% |")
+    if not rows:
+        return "No results yet. Run `02_eval_asr.py ... --save results/<name>.csv > results/<name>.log`."
+    return ("| Model | Test set | Sentences | WER ↓ | CER ↓ |\n|---|---|---|---|---|\n" + "\n".join(rows) +
+            "\n\nWER above 100% means the model invented extra words (hallucination)."
+            "\n\nValidation during training (whisper-base): WER 71.4% → 64.1%, CER 24.7% → 21.8% over 1000 steps.")
+
+
+# Example recordings: medical sentences from the held-out medical_test split (local only).
+EXAMPLES = []
+meta = "my_data/metadata.csv"
+if os.path.exists(meta):
+    import csv
+    wanted = ["spk01_0034.wav", "spk01_0080.wav", "spk01_0003.wav", "spk01_0053.wav", "spk01_0039.wav"]
+    texts = {r["path"]: r["text"] for r in csv.DictReader(open(meta, encoding="utf-8"))}
+    for w in wanted:
+        p = os.path.join("my_data/wavs", w)
+        if os.path.exists(p):
+            EXAMPLES.append([p, texts.get(w, "")])
+
+TTS_EXAMPLES = [
+    ["Өвчтөнд өдөрт 2 удаа 5 мг өгнө."],
+    ["Метформин 500 мг өдөрт нэг удаа хоолны дараа ууна."],
+    ["Толгой өвдөөд гурав хоног болж байна."],
+    ["Даралтаа өдөр бүр хэмжиж, эмчдээ үзүүлээрэй."],
+]
+
+with gr.Blocks(title="Mongolian Medical Speech") as demo:
+    gr.Markdown("# 🩺 Mongolian Medical Speech AI\n"
+                "Speech-to-text (fine-tuned Whisper) and text-to-speech (Meta MMS) for Mongolian medical language.")
+    with gr.Tab("🎤 Speech → Text"):
+        with gr.Row():
+            with gr.Column():
+                audio_in = gr.Audio(sources=["microphone", "upload"], type="filepath", label="Record or upload")
+                ref_in = gr.Textbox(label="Correct text (optional, to compute WER/CER)")
+                btn = gr.Button("Transcribe", variant="primary")
+            with gr.Column():
+                ft_out = gr.Textbox(label=f"✅ Fine-tuned model ({FT_MODEL})", lines=3)
+                base_out = gr.Textbox(label=f"Original model ({BASE_MODEL})", lines=3)
+                score_out = gr.Markdown()
+        btn.click(transcribe, [audio_in, ref_in], [ft_out, base_out, score_out])
+        if EXAMPLES:
+            gr.Examples(EXAMPLES, [audio_in, ref_in], label="Medical test recordings (not used in training)")
+    with gr.Tab("🔊 Text → Speech"):
+        txt_in = gr.Textbox(label="Mongolian text", lines=3, value=TTS_EXAMPLES[0][0])
+        speak_btn = gr.Button("Speak", variant="primary")
+        tts_out = gr.Audio(label="Speech", type="numpy")
+        norm_out = gr.Textbox(label="Normalized text (numbers and units written out)")
+        speak_btn.click(speak, txt_in, [tts_out, norm_out])
+        gr.Examples(TTS_EXAMPLES, txt_in)
+    with gr.Tab("📊 Results"):
+        res_md = gr.Markdown(results_table())
+        gr.Button("Refresh").click(results_table, None, res_md)
+
+if __name__ == "__main__":
+    demo.launch(server_name="127.0.0.1", server_port=int(os.getenv("PORT", "7860")))

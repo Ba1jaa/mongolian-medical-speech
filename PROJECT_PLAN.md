@@ -11,7 +11,7 @@
 |---|---|
 | **Project name** | Mongolian Medical Speech: ASR + TTS |
 | **Goal** | Build a speech-to-text and text-to-speech system for Mongolian medical use, served as a REST API |
-| **Base models** | OpenAI Whisper (ASR), Meta MMS-TTS `facebook/mms-tts-khk` (TTS) |
+| **Base models** | OpenAI Whisper (ASR), Meta MMS-TTS `facebook/mms-tts-mon` (TTS) |
 | **Data** | FLEURS, Common Voice, and the project's own medical recordings (10 speakers) |
 | **Compute** | Google Colab (free T4 GPU), see [notebooks/medical_speech_colab.ipynb](notebooks/medical_speech_colab.ipynb) |
 | **Current status** | Pipeline code done. Speaker 1 of 10 recorded (117 of 1166 files, all passed QC). Dataset built. whisper-base fine-tuned locally (1000 steps): validation WER 64.1%, CER 21.8%. whisper-small on Colab pending GPU. |
@@ -108,48 +108,48 @@ Generated folders (not in git): `data/asr/` (dataset), `outputs/` (trained model
 ### WP4: ASR model
 | ID | Task | Files | Status |
 |---|---|---|---|
-| 4.1 | Baseline evaluation of whisper-small | [02_eval_asr.py](02_eval_asr.py) | 🔧 |
+| 4.1 | Baseline evaluation (original whisper-base) | [02_eval_asr.py](02_eval_asr.py) → `results/baseline_*` | ✅ Original Whisper writes Latin letters or repeats words; see results |
 | 4.2 | First fine-tune (spk01 data) | [03_finetune_whisper.py](03_finetune_whisper.py) → `outputs/whisper-small-mn/` | ✅ whisper-base, 1000 steps on Mac (`outputs/whisper-base-mn/final`): val WER 64.1%, CER 21.8%. Colab T4 200-step whisper-small test: WER 67.1%, CER 24.1%. Full whisper-small run to do |
 | 4.3 | Full fine-tune (all speakers) | [03_finetune_whisper.py](03_finetune_whisper.py) | ⬜ |
 | 4.4 | Try whisper-medium (if GPU allows) | [03_finetune_whisper.py](03_finetune_whisper.py) | ⬜ |
-| 4.5 | Error analysis (drug names, numbers, units) | [02_eval_asr.py](02_eval_asr.py), [04_transcribe.py](04_transcribe.py) | ⬜ |
+| 4.5 | Error analysis (drug names, numbers, units) | [02_eval_asr.py](02_eval_asr.py) → `results/*.csv`, [REPORT.md](REPORT.md#5-findings) | 🔧 First findings: numbers/units mostly right, drug names hardest |
 | 4.6 | Add targeted sentences and retrain | [my_data/sentences.csv](my_data/sentences.csv), [make_plan.py](my_data/make_plan.py) | ⬜ |
 
 ### WP5: TTS
 | ID | Task | Files | Status |
 |---|---|---|---|
-| 5.1 | MMS-TTS baseline with the normalizer | [05_tts_baseline.py](05_tts_baseline.py), [mn_text.py](mn_text.py) | 🔧 |
+| 5.1 | MMS-TTS baseline with the normalizer | [05_tts_baseline.py](05_tts_baseline.py), [mn_text.py](mn_text.py) (`tts_text`) | ✅ `facebook/mms-tts-mon`; ө→ѳ and ш→щ mapped (missing from its alphabet) |
 | 5.2 | Listening test (MOS, 5–10 listeners, 20 sentences) | (new: MOS sheet) | ⬜ |
-| 5.3 | Custom VITS voice (optional) | [06_make_tts_dataset.py](06_make_tts_dataset.py), [07_train_tts_vits.py](07_train_tts_vits.py) | 🔧 |
+| 5.3 | Custom VITS voice (optional) | [06_make_tts_dataset.py](06_make_tts_dataset.py), [07_train_tts_vits.py](07_train_tts_vits.py) | ⬜ Skipped: needs 1+ hour from one speaker |
 
 ### WP6: System integration
 | ID | Task | Files | Status |
 |---|---|---|---|
-| 6.1 | API with baseline models | [08_api_server.py](08_api_server.py) | 🔧 |
-| 6.2 | Switch in the fine-tuned ASR model | [08_api_server.py](08_api_server.py) (`ASR_MODEL`) | ⬜ |
-| 6.3 | Gradio demo page | (new: `09_demo.py`) | ⬜ |
-| 6.4 | Test with sample medical audio | [04_transcribe.py](04_transcribe.py), [08_api_server.py](08_api_server.py) | ⬜ |
+| 6.1 | API with baseline models | [08_api_server.py](08_api_server.py) | ✅ |
+| 6.2 | Switch in the fine-tuned ASR model | [08_api_server.py](08_api_server.py) (`ASR_MODEL`) | ✅ `/stt` and `/tts` tested with `outputs/whisper-base-mn/final` |
+| 6.3 | Gradio demo page | [09_demo.py](09_demo.py) | ✅ STT (original vs fine-tuned), TTS, results tabs |
+| 6.4 | Test with sample medical audio | [04_transcribe.py](04_transcribe.py), [08_api_server.py](08_api_server.py), [09_demo.py](09_demo.py) | ✅ |
 
 ### WP7: Documentation and report
 | ID | Task | Files | Status |
 |---|---|---|---|
 | 7.1 | Setup and run guide | [README.md](README.md) | ✅ |
-| 7.2 | Fill in the results table | [PROJECT_PLAN.md](#results-fill-in-after-training), [README.md](README.md#7-next-steps) | ⬜ |
-| 7.3 | Write the final report | (new) | ⬜ |
-| 7.4 | Prepare the presentation and demo | (new) | ⬜ |
+| 7.2 | Fill in the results table | [PROJECT_PLAN.md](#results-fill-in-after-training), [REPORT.md](REPORT.md#4-results) | ✅ whisper-base; whisper-small to add |
+| 7.3 | Write the final report | [REPORT.md](REPORT.md) | 🔧 Draft written |
+| 7.4 | Prepare the presentation and demo | [09_demo.py](09_demo.py) | 🔧 Demo ready, slides to do |
 
 ## 6. Milestones
 
 | # | Milestone | Done when | Status |
 |---|---|---|---|
 | M1 | **Setup complete** | One project folder, Colab runs | 🔧 |
-| M2 | **Baseline ready** | Baseline WER/CER recorded, API runs with stock models | ⬜ |
+| M2 | **Baseline ready** | Baseline WER/CER recorded, API runs with stock models | ✅ |
 | M3 | **Pipeline proven** | First fine-tune finishes end to end | ✅ |
 | M4 | **Data collected** | 10 speakers recorded and checked (~1.6 h) | ⬜ (1 of 10) |
-| M5 | **Main model trained** | Fine-tuned model beats the baseline on a held-out speaker test | ⬜ |
+| M5 | **Main model trained** | Fine-tuned model beats the baseline on a held-out speaker test | 🔧 Beats baseline on held-out sentences (same speaker) |
 | M6 | **TTS evaluated** | MOS score recorded | ⬜ |
-| M7 | **System delivered** | Final API and demo work | ⬜ |
-| M8 | **Project closed** | Report and presentation done | ⬜ |
+| M7 | **System delivered** | Final API and demo work | ✅ (with whisper-base) |
+| M8 | **Project closed** | Report and presentation done | 🔧 Report draft + demo done |
 
 **Order of work:** M1 → M2 → M3 → (M4 runs alongside) → M5 → M6 → M7 → M8
 
@@ -180,8 +180,12 @@ Generated folders (not in git): `data/asr/` (dataset), `outputs/` (trained model
 
 | Model | WER `test` | CER `test` | WER `medical_test` | CER `medical_test` |
 |---|---|---|---|---|
-| whisper-small (baseline) | | | | |
+| whisper-base (original) | 651.9% | 483.8% | 2064.2% | 1837.4% |
+| whisper-base fine-tuned (1000 steps) | **63.4%** | **22.0%** | **71.6%** | **30.1%** |
+| whisper-small (original) | | | | |
 | whisper-small fine-tuned | | | | |
+
+`test` = first 100 FLEURS test sentences, `medical_test` = 11 held-out own recordings. Over 100% = the original model invents repeated text; 54 of 100 of its outputs were in Latin letters. Details: [REPORT.md](REPORT.md#4-results).
 
 **Validation results so far (spk01 data only, 117 recordings):**
 

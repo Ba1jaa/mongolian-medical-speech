@@ -54,7 +54,7 @@ My medical recordings (my_data/wavs)  +  Common Voice  +  FLEURS
 | `02_eval_asr.py` | Computes WER and CER for any ASR model on any split |
 | `03_finetune_whisper.py` | Fine-tunes Whisper on Mongolian |
 | `04_transcribe.py` | Transcribes one audio file |
-| `05_tts_baseline.py` | Mongolian TTS with Meta MMS (`facebook/mms-tts-khk`) |
+| `05_tts_baseline.py` | Mongolian TTS with Meta MMS (`facebook/mms-tts-mon`) |
 | `06_make_tts_dataset.py` | Turns single-speaker recordings into a TTS dataset (optional) |
 | `07_train_tts_vits.py` | Trains a custom VITS voice with Coqui TTS (optional) |
 | `08_api_server.py` | REST API: `/stt` and `/tts` |
@@ -195,7 +195,7 @@ python 05_tts_baseline.py --text "Өвчтөнд өдөрт 2 удаа 5 мг ө
 ### Step 7: API server
 ```bash
 export ASR_MODEL=outputs/whisper-small-mn/final
-export TTS_MODEL=facebook/mms-tts-khk
+export TTS_MODEL=facebook/mms-tts-mon
 uvicorn 08_api_server:app --host 0.0.0.0 --port 8000
 ```
 Test it:
@@ -205,6 +205,12 @@ curl -X POST http://localhost:8000/tts -H "Content-Type: application/json" \
      -d '{"text":"Өдөрт 2 удаа 5 мг"}' --output out.wav
 ```
 Interactive docs: http://localhost:8000/docs
+
+### Step 8: Demo for presentations
+```bash
+python 09_demo.py        # open http://127.0.0.1:7860
+```
+Three tabs: **Speech → Text** (record or pick a medical test recording; shows the original and the fine-tuned Whisper side by side, with WER/CER), **Text → Speech** (type Mongolian medical text and listen), **Results** (the WER/CER table from `results/*.log`). Uses `outputs/whisper-base-mn/final`; set `ASR_MODEL=...` to use another model. Write-up: [REPORT.md](REPORT.md).
 
 ### Optional: custom TTS voice
 Needs 1+ hours from a single speaker. Put the recordings in `my_voice/raw/` with `my_voice/metadata.csv` (`path,text`), then:

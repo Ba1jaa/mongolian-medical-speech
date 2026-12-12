@@ -81,7 +81,12 @@
       "type": "debugpy", "request": "launch", "console": "integratedTerminal",
       "module": "uvicorn",
       "args": ["08_api_server:app", "--host", "127.0.0.1", "--port", "8000"],
-      "env": { "ASR_MODEL": "outputs/whisper-base-mn/final", "TTS_MODEL": "facebook/mms-tts-khk" }
+      "env": { "ASR_MODEL": "outputs/whisper-base-mn/final", "TTS_MODEL": "facebook/mms-tts-mon" }
+    },
+    {
+      "name": "8. Demo for presentation (http://127.0.0.1:7860)",
+      "type": "debugpy", "request": "launch", "console": "integratedTerminal",
+      "program": "${workspaceFolder}/09_demo.py"
     }
   ]
 }

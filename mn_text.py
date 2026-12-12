@@ -103,3 +103,13 @@ def normalize_text(text: str, keep_punct: bool = False) -> str:
 if __name__ == "__main__":
     for s in ["Өдөрт 2 удаа 5 мг уух", "Тун: 2.5 мл", "123 өвчтөн", "2026 он", "20 хүн, 100 тун"]:
         print(s, "->", normalize_text(s))
+
+
+# facebook/mms-tts-mon spells "ө" as the look-alike "ѳ" and has no "ш" in its
+# vocabulary; without this, those letters are silently dropped from the speech.
+TTS_CHAR_MAP = str.maketrans({"ө": "ѳ", "ш": "щ"})
+
+
+def tts_text(text: str) -> str:
+    """Normalize text and map letters to the MMS-TTS Mongolian vocabulary."""
+    return normalize_text(text).translate(TTS_CHAR_MAP)

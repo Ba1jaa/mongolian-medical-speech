@@ -1,0 +1,31 @@
+W1212 21:36:52.481000 70602 .venv/lib/python3.11/site-packages/torch/distributed/elastic/multiprocessing/redirects.py:35] NOTE: Redirects are currently not supported in MacOs.
+Running on: mps
+Loading weights:   0%|          | 0/245 [00:00<?, ?it/s]Loading weights: 100%|██████████| 245/245 [00:00<00:00, 7546.37it/s]
+[transformers] Passing `generation_config` together with generation-related arguments=({'begin_suppress_tokens', 'suppress_tokens'}) is deprecated and will be removed in future versions. Please pass either a `generation_config` object OR all generation parameters explicitly, but not both.
+[transformers] Ignoring clean_up_tokenization_spaces=True for BPE tokenizer WhisperTokenizer. The clean_up_tokenization post-processing step is designed for WordPiece tokenizers and is destructive for BPE (it strips spaces before punctuation). Set clean_up_tokenization_spaces=False to suppress this warning, or set clean_up_tokenization_spaces_for_bpe_even_though_it_will_corrupt_output=True to force cleanup anyway.
+
+Model: outputs/whisper-base-mn/final | split: test | n=100
+WER: 63.43%   CER: 21.98%
+Outputs in Latin letters (no Cyrillic): 0/100   empty after normalizing: 0/100
+
+REF: пирамидууд дээр дүрслэлийг харуулах бөгөөд янз бүрийн пираминуудыг гэрэлтүүлсэн байдаг 
+RAW: перамидүд дээр дүрсэллийг харуулах бөгөөд янзвүүрийн парямын дүдийг гэрэлтүүлсэн байдаг 
+HYP: перамидүд дээр дүрсэллийг харуулах бөгөөд янзвүүрийн парямын дүдийг гэрэлтүүлсэн байдаг
+
+REF: энэ нь гэвч ганц зүйл биш боловч туршилт явуулах туршилт гэдэг бол асуулт асууж ажиглалт хийн мөн шинжлэх ухааны судалгааг зааварчлах замаар нэг эсвэл илүү олон боломжит таамаглалыг ялган хасах туршилт юм 
+RAW: энэ нь гэвч ганц зүйл биш боловч туршилт явуулах туршилт гэдэггүйл асуулта суууч ажиглалт хийн мөншинж төхөөнөөн судалгааг зааржлах замаар нэг эсвэл илүү олон боломж таамаглэг ялаган асах туршилт юм 
+HYP: энэ нь гэвч ганц зүйл биш боловч туршилт явуулах туршилт гэдэггүйл асуулта суууч ажиглалт хийн мөншинж төхөөнөөн судалгааг зааржлах замаар нэг эсвэл илүү олон боломж таамаглэг ялаган асах туршилт юм
+
+REF: мороккогийн султан тус хотыг дару и бадя нэрээр дахин барьсан бөгөөд тэнд хуралдааны баазуудаа барьсан испаний худалдаачид энэ хотод касабланка гэсэн нэрийг өгчээ 
+RAW: мороко гэн сулдан тус хотыг дарав үе байдьяа нэрээ дар дахин байрсан бөгөөд тэнд хуралдааны ба төдөөд байрсан испанийг улт дачид энэ хотоад кассабланкаа гэсэн нэрэг өгчээ 
+HYP: мороко гэн сулдан тус хотыг дарав үе байдьяа нэрээ дар дахин байрсан бөгөөд тэнд хуралдааны ба төдөөд байрсан испанийг улт дачид энэ хотоад кассабланкаа гэсэн нэрэг өгчээ
+
+REF: үүнтэй ижил шугамын дагуу эрчүүд өвдгөө халхалсан өмд өмсөх шаардлагатай байдаг 
+RAW: үнд тээжил шогмын дагуу үйрчүүд өбдөг хүлсэн өмд өмсөг шаардлагатай байдаг 
+HYP: үнд тээжил шогмын дагуу үйрчүүд өбдөг хүлсэн өмд өмсөг шаардлагатай байдаг
+
+REF: гома харьцангуй аюулгүй байхад гомагаас гадуурх аливаа аяллыг хийхдээ хойд кивү мужид өрнөдөг тэмцэл тулааны төлөв байдлыг ойлгож судлах хэрэгтэй 
+RAW: гома харьцангуяа аюулгүй байхад гома газ гадуур хайлвай аяллыг хэхтэй хойд кивомужээ төврөн дөг тэмцэл тулгааны төлөө байдлыг ойлгод судалхыр хэрэгтэй 
+HYP: гома харьцангуяа аюулгүй байхад гома газ гадуур хайлвай аяллыг хэхтэй хойд кивомужээ төврөн дөг тэмцэл тулгааны төлөө байдлыг ойлгод судалхыр хэрэгтэй
+
+Saved results/finetuned_test.csv

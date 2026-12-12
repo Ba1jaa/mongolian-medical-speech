@@ -2,7 +2,7 @@
 Step 8 - One REST API for both models, so the health information system can call them.
 
   export ASR_MODEL=outputs/whisper-small-mn/final      # or openai/whisper-small
-  export TTS_MODEL=facebook/mms-tts-khk
+  export TTS_MODEL=facebook/mms-tts-mon
   uvicorn 08_api_server:app --host 0.0.0.0 --port 8000
 
 Test:
@@ -21,10 +21,10 @@ from fastapi.responses import Response
 from pydantic import BaseModel
 from transformers import AutoTokenizer, VitsModel, pipeline
 
-from mn_text import normalize_text
+from mn_text import normalize_text, tts_text
 
 ASR_MODEL = os.getenv("ASR_MODEL", "openai/whisper-small")
-TTS_MODEL = os.getenv("TTS_MODEL", "facebook/mms-tts-khk")
+TTS_MODEL = os.getenv("TTS_MODEL", "facebook/mms-tts-mon")
 
 app = FastAPI(title="Mongolian Speech API")
 
@@ -48,7 +48,7 @@ async def stt(file: UploadFile = File(...)):
 
 @app.post("/tts")
 def tts(req: TTSRequest):
-    text = normalize_text(req.text)
+    text = tts_text(req.text)
     inputs = tts_tok(text, return_tensors="pt")
     with torch.no_grad():
         wav = tts_model(**inputs).waveform[0].numpy()

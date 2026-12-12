@@ -1,0 +1,122 @@
+# Mongolian Medical Speech Recognition and Synthesis — Internship Report (draft)
+
+> Internship: 2026-10-25 to 2026-12-25 · Code: this repository · Plan: [PROJECT_PLAN.md](PROJECT_PLAN.md)
+
+## 1. Goal
+
+Build a prototype that (1) turns Mongolian medical speech into text and (2) reads Mongolian
+medical text aloud, served through a REST API and a demo web page.
+
+## 2. Data
+
+| Source | Use | Size |
+|---|---|---|
+| Google FLEURS (Mongolian) | general speech, train / validation / test | ~2,970 train, 405 validation, 949 test clips |
+| Own medical recordings (speaker spk01) | medical vocabulary: symptoms, drugs, doses | 117 clips: 106 train, 11 held-out `medical_test` |
+| Medical sentence list | text for recordings | 503 sentences ([my_data/sentences.csv](my_data/sentences.csv)) |
+
+All own recordings passed the quality check ([my_data/check_data.py](my_data/check_data.py)) and were
+recorded with signed consent. Recordings are **not** published (privacy).
+The 11 `medical_test` sentences were never seen in training.
+
+**Text normalization** ([mn_text.py](mn_text.py)): lowercase, numbers and units written out in Mongolian
+words (`5 мг` → `тав миллиграмм`), punctuation removed. Used for training targets, scoring and TTS input.
+
+## 3. Method
+
+**Speech-to-text (ASR).** Fine-tuned OpenAI Whisper on the data above
+([03_finetune_whisper.py](03_finetune_whisper.py)).
+
+| Setting | Value |
+|---|---|
+| Model | `openai/whisper-base` (74M parameters) |
+| Hardware | Apple Silicon Mac (MPS GPU) |
+| Steps | 1000, batch 2 × gradient accumulation 8 (effective batch 16) |
+| Learning rate | 1e-5, warmup 100 steps |
+| Language / task | Mongolian, transcribe |
+
+A larger `whisper-small` run was tested on Google Colab (T4 GPU, 200 steps) and is the next step.
+
+**Text-to-speech (TTS).** Meta MMS-TTS for Mongolian (`facebook/mms-tts-mon`, VITS), used as is
+([05_tts_baseline.py](05_tts_baseline.py)). Finding: its alphabet writes **ө** as the look-alike
+letter **ѳ** and has no **ш**; without a fix these letters were silently dropped from the speech.
+`mn_text.tts_text()` maps them before synthesis.
+
+**System.** FastAPI server with `/stt` and `/tts` ([08_api_server.py](08_api_server.py)) and a
+Gradio demo ([09_demo.py](09_demo.py)) that compares the original and fine-tuned model side by side.
+
+## 4. Results
+
+Evaluation with [02_eval_asr.py](02_eval_asr.py): WER (word error rate) and CER (character error rate),
+lower is better. All outputs saved in `results/*.csv`.
+
+| Model | Test set | Sentences | WER ↓ | CER ↓ | Outputs in Latin letters |
+|---|---|---|---|---|---|
+| Original `whisper-base` | FLEURS test (general) | 100 | 651.9% | 483.8% | 54 / 100 |
+| **Fine-tuned `whisper-base` (ours)** | FLEURS test (general) | 100 | **63.4%** | **22.0%** | 0 / 100 |
+| Original `whisper-base` | `medical_test` (own recordings) | 11 | 2064.2% | 1837.4% | 3 / 11 |
+| **Fine-tuned `whisper-base` (ours)** | `medical_test` (own recordings) | 11 | **71.6%** | **30.1%** | 0 / 11 |
+
+WER/CER above 100% happen when the model invents more text than the sentence has (it gets stuck repeating
+a word). Medical sentences are harder than general speech because of drug names and lab terms.
+
+**Training progress (validation set):**
+
+| Step | 250 | 500 | 750 | 1000 |
+|---|---|---|---|---|
+| WER | 71.4% | 68.0% | 65.2% | 64.1% |
+| CER | 24.7% | 23.3% | 22.9% | 21.8% |
+
+**Example** (medical test, `spk01_0034.wav`):
+
+| | Text |
+|---|---|
+| Correct | метформин тав зуу миллиграмм өдөрт нэг удаа хоолны дараа ууна |
+| Original Whisper | Mithafri'in taun chom chom chom chom chom … (repeats) |
+| Fine-tuned (ours) | мэтфрээн тав зуу миллиграмм өдөрт нэг удаа хоол нь тараава |
+
+**All 11 medical test sentences (fine-tuned model):**
+
+| Correct | Fine-tuned output |
+|---|---|
+| тав хоног халуурч байна | тав хүнэг халуурч байна |
+| метформин тав зуу миллиграмм өдөрт нэг удаа хоолны дараа ууна | мэтфрээн тав зуу миллиграмм өдөрт нэг удаа хоол нь тараава |
+| сальбутамолын ингалятороор амьсгал давчдах үед хоёр удаа амьсгална | сэлбут таамулын энгээлээ турор амьсгал тав ч дахь үед хоёр удаа амьсгална |
+| цефтриаксон хоёр грамм судсаар өдөрт нэг удаа хийнэ | цептракт нь хоёр гамс цацар өдөрт нэг өдөө хийно |
+| дексаметазон дөрөв миллиграмм булчинд тарина | дэгссан метод төрөв миллиграмм холчин таринэ |
+| нас баралтын тэргүүлэх шалтгаан нь зүрх судасны өвчин юм | нас бралтын зэргүүлэг шалтгааны нь зөрөгсөөд зөнөөгчин юм |
+
+(Full list: `results/finetuned_medical_test.csv`.)
+
+## 5. Findings
+
+1. **The original Whisper cannot write Mongolian.** It answers in Latin letters or gets stuck repeating
+   a word (WER above 100% means it invented more words than the sentence has).
+2. **Fine-tuning fixes the script and most of the words.** After 1000 steps on a laptop the model writes
+   Cyrillic, gets numbers and units right ("тав зуу миллиграмм", "нэг удаа"), and most remaining errors
+   are single letters inside words (CER far lower than WER).
+3. **Drug names are the hardest part** (метформин → мэтфрээн): they are rare in general speech data.
+   More medical recordings with drug names are the most direct fix.
+4. **TTS works for medical text** once numbers/units are written out and two letters are mapped.
+
+## 6. Limitations
+
+- Only one speaker recorded (117 clips, ~10 minutes); the plan was 10 speakers. `medical_test` uses the
+  same speaker, so results on new voices will be worse.
+- Small model (`whisper-base`) trained for 1000 steps; `whisper-small` should do better.
+- TTS voice was not fine-tuned and was not rated by listeners (MOS not measured).
+- Prototype only, not for clinical use.
+
+## 7. Next steps
+
+1. Train `whisper-small` on Colab (2000 steps, ~3 h on a T4).
+2. Record more speakers, especially drug names and doses.
+3. Listening test (MOS) for TTS.
+4. Connect the API to a health information system test page.
+
+## 8. How to run the demo
+
+```bash
+source .venv/bin/activate
+python 09_demo.py        # open http://127.0.0.1:7860
+```

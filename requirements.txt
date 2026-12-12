@@ -14,6 +14,7 @@ tensorboard
 fastapi
 uvicorn
 python-multipart
+gradio                  # 09_demo.py
 
 # NOTE: for custom TTS training with Coqui, use a SEPARATE virtual environment:
 #   pip install coqui-tts

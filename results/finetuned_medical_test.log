@@ -1,0 +1,31 @@
+W1212 21:36:37.963000 70512 .venv/lib/python3.11/site-packages/torch/distributed/elastic/multiprocessing/redirects.py:35] NOTE: Redirects are currently not supported in MacOs.
+Running on: mps
+Loading weights:   0%|          | 0/245 [00:00<?, ?it/s]Loading weights: 100%|██████████| 245/245 [00:00<00:00, 6823.77it/s]
+[transformers] Passing `generation_config` together with generation-related arguments=({'suppress_tokens', 'begin_suppress_tokens'}) is deprecated and will be removed in future versions. Please pass either a `generation_config` object OR all generation parameters explicitly, but not both.
+[transformers] Ignoring clean_up_tokenization_spaces=True for BPE tokenizer WhisperTokenizer. The clean_up_tokenization post-processing step is designed for WordPiece tokenizers and is destructive for BPE (it strips spaces before punctuation). Set clean_up_tokenization_spaces=False to suppress this warning, or set clean_up_tokenization_spaces_for_bpe_even_though_it_will_corrupt_output=True to force cleanup anyway.
+
+Model: outputs/whisper-base-mn/final | split: medical_test | n=11
+WER: 71.64%   CER: 30.14%
+Outputs in Latin letters (no Cyrillic): 0/11   empty after normalizing: 0/11
+
+REF: дөрөв хоног халуурч байна 
+RAW: адүр ууна халварч байна 
+HYP: адүр ууна халварч байна
+
+REF: байнга ядарч сульдаж байна 
+RAW: тупайн ядар сүлтэж байна 
+HYP: тупайн ядар сүлтэж байна
+
+REF: сру ын хэмжээ ихэссэн 
+RAW: эц ирууу гэн шинжлэгээ хэсэн 
+HYP: эц ирууу гэн шинжлэгээ хэсэн
+
+REF: метформин тав зуу миллиграмм өдөрт нэг удаа хоолны дараа ууна 
+RAW: мэтфрээн тав зуу миллиграмм өдөрт нэг удаа хоол нь тараава 
+HYP: мэтфрээн тав зуу миллиграмм өдөрт нэг удаа хоол нь тараава
+
+REF: дексаметазон дөрөв миллиграмм булчинд тарина 
+RAW: дэгссан метод төрөв миллиграмм холчин таринэ 
+HYP: дэгссан метод төрөв миллиграмм холчин таринэ
+
+Saved results/finetuned_medical_test.csv
