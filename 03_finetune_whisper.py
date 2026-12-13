@@ -30,7 +30,7 @@ from typing import Any, Dict, List
 
 import evaluate
 import torch
-from datasets import load_from_disk
+from datasets import Audio, concatenate_datasets, load_from_disk
 from transformers import (Seq2SeqTrainer, Seq2SeqTrainingArguments,
                           WhisperFeatureExtractor, WhisperForConditionalGeneration,
                           WhisperProcessor, WhisperTokenizer)
@@ -47,6 +47,8 @@ ap.add_argument("--warmup", type=int, default=-1, help="warmup steps; -1 = 10%% 
 ap.add_argument("--eval_steps", type=int, default=1000, help="evaluate and save a checkpoint every N steps")
 ap.add_argument("--eval_samples", type=int, default=0, help="use only N validation examples (0 = all); smaller = faster")
 ap.add_argument("--resume", action="store_true", help="continue from the last checkpoint in --out")
+ap.add_argument("--repeat_custom", type=int, default=1,
+                help="repeat own recordings (spkNN_*.wav) N times in training, so medical words get more weight")
 ap.add_argument("--allow_cpu", action="store_true", help="train even without a GPU (very slow)")
 args = ap.parse_args()
 
@@ -78,6 +80,12 @@ processor = WhisperProcessor.from_pretrained(args.model, language="mongolian", t
 ds = load_from_disk(args.data)
 train_ds = ds["train"]
 eval_ds = ds["validation"]
+if args.repeat_custom > 1:
+    paths = [a["path"] or "" for a in train_ds.cast_column("audio", Audio(decode=False))["audio"]]
+    own = [i for i, p in enumerate(paths) if os.path.basename(p).startswith("spk")]
+    if own:
+        train_ds = concatenate_datasets([train_ds, train_ds.select(own * (args.repeat_custom - 1))]).shuffle(seed=42)
+    print(f"Own recordings: {len(own)} x {args.repeat_custom} -> train size {len(train_ds)}")
 if args.eval_samples:
     eval_ds = eval_ds.shuffle(seed=42).select(range(min(args.eval_samples, len(eval_ds))))
 
