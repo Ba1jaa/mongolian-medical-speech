@@ -1,0 +1,12 @@
+# Server-only packages for 11_public_server.py (CPU, works on Oracle Ampere ARM and x86)
+torch
+transformers==5.24.1
+gradio==6.33.0
+fastapi
+uvicorn
+python-multipart
+librosa
+soundfile
+scipy
+numpy
+jiwer

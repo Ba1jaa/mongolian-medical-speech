@@ -51,6 +51,8 @@ def transcribe(audio_path, reference):
     if not audio_path:
         return "Record or upload audio first.", "", ""
     audio, _ = librosa.load(audio_path, sr=16000, mono=True)
+    if PUBLIC:
+        audio = audio[:16000 * int(os.getenv("MAX_AUDIO_SEC", "60"))]  # keep public server responsive
     inp = lambda: {"raw": audio.copy(), "sampling_rate": 16000}  # pipeline mutates its input
     ft = asr_ft(inp())["text"].strip()
     base = asr_base(inp())["text"].strip()
@@ -69,6 +71,8 @@ def transcribe(audio_path, reference):
 def speak(text):
     if not text or not text.strip():
         return None, ""
+    if PUBLIC:
+        text = text[:int(os.getenv("MAX_TEXT_CHARS", "500"))]
     norm = tts_text(text)
     inputs = tts_tok(norm, return_tensors="pt")
     with torch.no_grad():
@@ -111,7 +115,8 @@ TTS_EXAMPLES = [
     ["Даралтаа өдөр бүр хэмжиж, эмчдээ үзүүлээрэй."],
 ]
 
-with gr.Blocks(title="Mongolian Medical Speech") as demo:
+with gr.Blocks(title="Mongolian Medical Speech",
+               delete_cache=(3600, 3600) if PUBLIC else None) as demo:  # public: delete uploads hourly
     gr.Markdown("# 🩺 Mongolian Medical Speech AI\n"
                 "Speech-to-text (fine-tuned Whisper) and text-to-speech (Meta MMS) for Mongolian medical language.")
     with gr.Tab("🎤 Speech → Text"):

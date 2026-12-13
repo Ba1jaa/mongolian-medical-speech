@@ -1,0 +1,34 @@
+W1212 22:04:14.383000 73223 .venv/lib/python3.11/site-packages/torch/distributed/elastic/multiprocessing/redirects.py:35] NOTE: Redirects are currently not supported in MacOs.
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Running on: mps
+Loading weights:   0%|          | 0/479 [00:00<?, ?it/s]Loading weights: 100%|██████████| 479/479 [00:00<00:00, 8892.10it/s]
+[transformers] Passing `generation_config` together with generation-related arguments=({'suppress_tokens', 'begin_suppress_tokens'}) is deprecated and will be removed in future versions. Please pass either a `generation_config` object OR all generation parameters explicitly, but not both.
+[transformers] Ignoring clean_up_tokenization_spaces=True for BPE tokenizer WhisperTokenizer. The clean_up_tokenization post-processing step is designed for WordPiece tokenizers and is destructive for BPE (it strips spaces before punctuation). Set clean_up_tokenization_spaces=False to suppress this warning, or set clean_up_tokenization_spaces_for_bpe_even_though_it_will_corrupt_output=True to force cleanup anyway.
+Downloading builder script: 0.00B [00:00, ?B/s]Downloading builder script: 5.13kB [00:00, 565kB/s]
+Downloading builder script: 0.00B [00:00, ?B/s]Downloading builder script: 6.61kB [00:00, 6.70MB/s]
+
+Model: Blgn94/whisper-small-mn-v3 | split: medical_test | n=11
+WER: 62.69%   CER: 32.65%
+Outputs in Latin letters (no Cyrillic): 0/11   empty after normalizing: 0/11
+
+REF: дөрөв хоног халуурч байна 
+RAW: Дөрвөн халуурч байна. 
+HYP: дөрвөн халуурч байна
+
+REF: байнга ядарч сульдаж байна 
+RAW: Тэгэхдээ байнга ядар сүлдэж байна. 
+HYP: тэгэхдээ байнга ядар сүлдэж байна
+
+REF: сру ын хэмжээ ихэссэн 
+RAW: Эцээрээ уугаа гээд шинжлэхээ их хэсэн. 
+HYP: эцээрээ уугаа гээд шинжлэхээ их хэсэн
+
+REF: метформин тав зуу миллиграмм өдөрт нэг удаа хоолны дараа ууна 
+RAW: Метафирын 500 миль-рам удирдны удаа хоолны дараа өгнө. 
+HYP: метафирын тав зуу миль рам удирдны удаа хоолны дараа өгнө
+
+REF: дексаметазон дөрөв миллиграмм булчинд тарина 
+RAW: Тэгсэн метод дөрвөн миль грамм болчихсон тарина. 
+HYP: тэгсэн метод дөрвөн миль грамм болчихсон тарина
+
+Saved results/cmp_Blgn94_whisper-small-mn-v3_medical_test.csv

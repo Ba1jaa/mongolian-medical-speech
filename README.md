@@ -13,6 +13,7 @@ My medical recordings (my_data/wavs)  +  Common Voice  +  FLEURS
 
 **Project plan:** objectives, work packages, milestones, KPIs and risks are in [PROJECT_PLAN.md](PROJECT_PLAN.md).
 **Train on Google Colab:** step-by-step guide in [COLAB_GUIDE.md](COLAB_GUIDE.md).
+**Use the public API in your app:** [API_GUIDE.md](API_GUIDE.md) · **Host it free 24/7:** [deploy/oracle/README.md](deploy/oracle/README.md).
 
 **Contents**
 1. [What has been done](#1-what-has-been-done)
