@@ -1,0 +1,18 @@
+Loading weights:   0%|          | 0/479 [00:00<?, ?it/s]Loading weights: 100%|██████████| 479/479 [00:00<00:00, 7421.41it/s]
+| greedy | 15.8% | 5.9% |
+| greedy+correct | 16.2% | 6.0% |
+| beam5 | 21.0% | 7.4% |
+| beam5+correct | 21.3% | 7.5% |
+| beam5+prompt | 23.9% | 8.1% |
+| beam5+prompt+correct | 24.2% | 8.2% |
+
+Model: outputs/whisper-small-mn-med/final | split: test | n=50
+| Setting | WER | CER |
+|---|---|---|
+| greedy | 15.8% | 5.9% |
+| greedy+correct | 16.2% | 6.0% |
+| beam5 | 21.0% | 7.4% |
+| beam5+correct | 21.3% | 7.5% |
+| beam5+prompt | 23.9% | 8.1% |
+| beam5+prompt+correct | 24.2% | 8.2% |
+Saved results/improved_test50.csv

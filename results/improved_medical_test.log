@@ -1,0 +1,18 @@
+Loading weights:   0%|          | 0/479 [00:00<?, ?it/s]Loading weights: 100%|██████████| 479/479 [00:00<00:00, 7446.91it/s]
+| greedy | 61.2% | 24.4% |
+| greedy+correct | 50.7% | 22.6% |
+| beam5 | 62.7% | 24.2% |
+| beam5+correct | 52.2% | 22.4% |
+| beam5+prompt | 67.2% | 25.6% |
+| beam5+prompt+correct | 52.2% | 23.3% |
+
+Model: outputs/whisper-small-mn-med/final | split: medical_test | n=11
+| Setting | WER | CER |
+|---|---|---|
+| greedy | 61.2% | 24.4% |
+| greedy+correct | 50.7% | 22.6% |
+| beam5 | 62.7% | 24.2% |
+| beam5+correct | 52.2% | 22.4% |
+| beam5+prompt | 67.2% | 25.6% |
+| beam5+prompt+correct | 52.2% | 23.3% |
+Saved results/improved_medical_test.csv

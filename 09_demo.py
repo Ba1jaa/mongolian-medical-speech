@@ -23,6 +23,7 @@ import numpy as np
 import torch
 from transformers import AutoTokenizer, VitsModel, pipeline
 
+from asr_postprocess import correct_text, decode_kwargs
 from mn_text import normalize_text, tts_text
 
 # PUBLIC=1: make a temporary public link (gradio.live) and hide the private example recordings.
@@ -36,7 +37,9 @@ DEVICE = "cuda" if torch.cuda.is_available() else ("mps" if torch.backends.mps.i
 
 print("Device:", DEVICE)
 print("Loading fine-tuned ASR:", FT_MODEL)
-GEN = {"language": "mongolian", "task": "transcribe", "max_new_tokens": 128}
+# Greedy + medical-term correction: medical_test WER 61.2% -> 50.7% (13_eval_improved.py).
+GEN = decode_kwargs(int(os.getenv("BEAMS", "1")))
+CORRECT = os.getenv("CORRECT", "1") == "1"
 asr_ft = pipeline("automatic-speech-recognition", model=FT_MODEL, device=DEVICE,
                   chunk_length_s=30, generate_kwargs=GEN)
 print("Loading original ASR:", BASE_MODEL)
@@ -47,6 +50,12 @@ tts_model = VitsModel.from_pretrained(TTS_MODEL).eval()
 tts_tok = AutoTokenizer.from_pretrained(TTS_MODEL)
 
 
+def stt_ours(audio):
+    """Our model's transcript: (raw model text, spelling-corrected text)."""
+    raw = asr_ft({"raw": audio.copy(), "sampling_rate": 16000})["text"].strip()  # pipeline mutates input
+    return raw, (correct_text(raw) if CORRECT else raw)
+
+
 def transcribe(audio_path, reference):
     if not audio_path:
         return "Record or upload audio first.", "", ""
@@ -54,14 +63,14 @@ def transcribe(audio_path, reference):
     if PUBLIC:
         audio = audio[:16000 * int(os.getenv("MAX_AUDIO_SEC", "60"))]  # keep public server responsive
     inp = lambda: {"raw": audio.copy(), "sampling_rate": 16000}  # pipeline mutates its input
-    ft = asr_ft(inp())["text"].strip()
+    _, ft = stt_ours(audio)
     base = asr_base(inp())["text"].strip()
     score = ""
     if reference and reference.strip():
         import jiwer
         ref = normalize_text(reference)
         rows = []
-        for name, hyp in (("Original Whisper", base), (FT_NAME, ft)):
+        for name, hyp in ((BASE_MODEL, base), (FT_NAME, ft)):
             h = normalize_text(hyp) or "∅"
             rows.append(f"| {name} | {100 * jiwer.wer(ref, h):.0f}% | {100 * jiwer.cer(ref, h):.0f}% |")
         score = "| Model | WER | CER |\n|---|---|---|\n" + "\n".join(rows)
@@ -126,7 +135,7 @@ with gr.Blocks(title="Mongolian Medical Speech",
                 ref_in = gr.Textbox(label="Correct text (optional, to compute WER/CER)")
                 btn = gr.Button("Transcribe", variant="primary")
             with gr.Column():
-                ft_out = gr.Textbox(label=f"✅ {FT_NAME} ({FT_MODEL})", lines=3)
+                ft_out = gr.Textbox(label=f"✅ {FT_NAME} ({FT_MODEL}){' + spelling correction' if CORRECT else ''}", lines=3)
                 base_out = gr.Textbox(label=f"Original model ({BASE_MODEL})", lines=3)
                 score_out = gr.Markdown()
         btn.click(transcribe, [audio_in, ref_in], [ft_out, base_out, score_out])

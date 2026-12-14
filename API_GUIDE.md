@@ -43,9 +43,11 @@ Send the audio as `multipart/form-data` in a field named `file` (wav, mp3, m4a, 
 curl -H "X-API-Key: $KEY" -F "file=@recording.wav" https://<server>.sslip.io/api/stt
 ```
 ```json
-{"text": "Өвчтөнд өдөрт хоёр удаа тав миллиграмм өгнө.", "normalized": "өвчтөнд өдөрт хоёр удаа тав миллиграмм өгнө"}
+{"text": "Өвчтөнд өдөрт хоёр удаа тав милиграмм өгнө.", "normalized": "өвчтөнд өдөрт хоёр удаа тав милиграмм өгнө", "corrected": "өвчтөнд өдөрт хоёр удаа тав миллиграмм өгнө"}
 ```
-`normalized` is lowercase, without punctuation, numbers written as words.
+- `text`: what the model heard, with punctuation.
+- `normalized`: lowercase, without punctuation, numbers written as words.
+- `corrected`: **use this one.** `normalized` with misspelled and split words fixed against a Mongolian + medical word list (fewer word errors: 61% → 51% on our medical test).
 
 ### `POST /api/tts` — text to speech
 Send JSON, get back a WAV file (16 kHz, mono). Numbers and units are read out (`5 мг` → "тав миллиграмм").

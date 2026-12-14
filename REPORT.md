@@ -88,6 +88,36 @@ a word). Medical sentences are harder than general speech because of drug names 
 
 (Full list: `results/finetuned_medical_test.csv`.)
 
+### 4.2 Second model: `whisper-small-mn-med` (Colab T4)
+
+Started from the public Mongolian model `Blgn94/whisper-small-mn-v3` and fine-tuned 300 steps on the same
+training data, with our own medical recordings repeated 5 times (`--repeat_custom 5`).
+
+| Model | `medical_test` WER / CER | FLEURS test WER / CER |
+|---|---|---|
+| `Blgn94/whisper-small-mn-v3` (start) | 62.7% / 32.7% | 6.5% / 2.6% * |
+| **`whisper-small-mn-med` (ours)** | **61.2% / 24.4%** | 14.4% / 5.2% |
+
+\* Blgn94 likely saw FLEURS test sentences during its training: it copies an unusual spelling from the
+reference exactly ("дару и бадя"). Its FLEURS score is therefore too optimistic.
+
+### 4.3 Better output without retraining ([13_eval_improved.py](13_eval_improved.py))
+
+| Setting | `medical_test` WER / CER | FLEURS (50) WER / CER |
+|---|---|---|
+| Greedy decoding (default) | 61.2% / 24.4% | 15.8% / 5.9% |
+| Beam search (5) | 62.7% / 24.2% | 21.0% / 7.4% |
+| Beam search + medical word prompt | 67.2% / 25.6% | 23.9% / 8.1% |
+| **Greedy + medical-term correction** | **50.7% / 22.6%** | 16.2% / 6.0% |
+
+Medical-term correction ([asr_postprocess.py](asr_postprocess.py)) re-joins drug names and units that
+Whisper splits ("миль грамм" → "миллиграмм") and fixes ones a few letters off ("сальбутамалын" →
+"сальбутамолын"), using `lexicon/medical_terms.txt`. A first version also corrected everyday words with
+a general word list, but Mongolian has so many word endings that it broke correct words (FLEURS WER
+15.8% → 24.1%), so only medical terms are corrected now. Beam search and prompting did not help.
+The demo and API use greedy + correction. `medical_test` has only 11 sentences, so differences of a
+few percent are within noise.
+
 ## 5. Findings
 
 1. **The original Whisper cannot write Mongolian.** It answers in Latin letters or gets stuck repeating

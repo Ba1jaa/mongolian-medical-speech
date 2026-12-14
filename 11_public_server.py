@@ -7,7 +7,7 @@ Step 11 - Public server: web demo + REST API for other apps, in one process.
   /            web demo (09_demo.py)
   /docs        interactive API documentation
   /api/health  GET   -> {"status": "ok", ...}
-  /api/stt     POST  multipart "file" (wav/mp3/m4a/ogg/webm, max 60 s)  -> {"text", "normalized"}
+  /api/stt     POST  multipart "file" (wav/mp3/m4a/ogg/webm, max 60 s)  -> {"text", "normalized", "corrected"}
   /api/tts     POST  JSON {"text": "..."} (max 500 chars)                -> audio/wav
 
 API calls need the header  X-API-Key: <key>  when API_KEYS is set (comma-separated).
@@ -98,8 +98,8 @@ async def stt(file: UploadFile = File(..., description="Audio file: wav, mp3, m4
     if len(audio) / 16000 > MAX_AUDIO_SEC:
         raise HTTPException(413, f"Audio too long (max {MAX_AUDIO_SEC:g} seconds)")
     with _model_lock:
-        text = demo_mod.asr_ft({"raw": audio, "sampling_rate": 16000})["text"].strip()
-    return {"text": text, "normalized": normalize_text(text)}
+        text, corrected = demo_mod.stt_ours(audio)
+    return {"text": text, "normalized": normalize_text(text), "corrected": corrected}
 
 
 @app.post("/api/tts", dependencies=[Depends(check_access)],
