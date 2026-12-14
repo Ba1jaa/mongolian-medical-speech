@@ -55,14 +55,36 @@ def load_cv():
     return out
 
 
-def load_custom(csv_path, wav_dir):
+def load_custom(csv_path, wav_dir, test_files="my_data/medical_test_files.txt", test_speakers=("spk02",),
+                strict=True):
+    """Own recordings -> (train, medical_test, new_speaker_test).
+
+    medical_test      the frozen 11 spk01 files (same as for the first models, so results compare)
+    new_speaker_test  every recording of test_speakers: voices the model never hears in training
+    train             everything else, minus recordings of a sentence that is in a test set
+                      (other speakers read some of the same sentences; that would leak the answer)
+    """
     df = pd.read_csv(csv_path)
-    paths = [os.path.join(wav_dir, p) for p in df["path"]]
-    ds = Dataset.from_dict({"audio": paths, "sentence": df["text"].astype(str).tolist()})
-    ds = ds.cast_column("audio", Audio(sampling_rate=SR))
-    ds = ds.shuffle(seed=42)
-    n_test = max(1, int(0.1 * len(ds)))
-    return ds.select(range(n_test, len(ds))), ds.select(range(n_test))  # train, medical_test
+    frozen = set()
+    if test_files and os.path.exists(test_files):
+        frozen = {l.strip() for l in open(test_files, encoding="utf-8") if l.strip() and not l.startswith("#")}
+    spk = df["path"].str.split("_").str[0]
+    is_med = df["path"].isin(frozen)
+    is_new = spk.isin(test_speakers) & ~is_med
+    # strict: a sentence in any test set is never trained on. Not strict: only medical_test sentences
+    # are excluded, so new_speaker_test then measures a new voice on partly known sentences.
+    test_text = set(df.loc[(is_med | is_new) if strict else is_med, "text"].map(normalize_text))
+    leak = ~is_med & ~is_new & df["text"].map(normalize_text).isin(test_text)
+    is_train = ~is_med & ~is_new & ~leak
+    print(f"Own recordings: {is_train.sum()} train, {is_med.sum()} medical_test, {is_new.sum()} new_speaker_test "
+          f"({', '.join(test_speakers)}), {leak.sum()} left out because their sentence is in a test set")
+
+    def make(rows):
+        ds = Dataset.from_dict({"audio": [os.path.join(wav_dir, p) for p in rows["path"]],
+                                "sentence": rows["text"].astype(str).tolist()})
+        return ds.cast_column("audio", Audio(sampling_rate=SR))
+
+    return make(df[is_train]).shuffle(seed=42), make(df[is_med]), make(df[is_new])
 
 
 def main():
@@ -70,6 +92,9 @@ def main():
     ap.add_argument("--out", default="data/asr")
     ap.add_argument("--custom_csv")
     ap.add_argument("--custom_dir", default=".")
+    ap.add_argument("--test_speakers", default="spk02", help="comma-separated; never used for training")
+    ap.add_argument("--allow_sentence_overlap", action="store_true",
+                    help="train on spk01 recordings of sentences that test speakers also read (more data, easier test)")
     args = ap.parse_args()
 
     sources = [load_fleurs(), load_cv()]
@@ -80,9 +105,13 @@ def main():
             splits[split] = concatenate_datasets(parts)
 
     if args.custom_csv:
-        tr, med = load_custom(args.custom_csv, args.custom_dir)
+        tr, med, new = load_custom(args.custom_csv, args.custom_dir,
+                                   test_speakers=tuple(x for x in args.test_speakers.split(",") if x),
+                                   strict=not args.allow_sentence_overlap)
         splits["train"] = concatenate_datasets([splits["train"], tr]) if "train" in splits else tr
         splits["medical_test"] = med
+        if len(new):
+            splits["new_speaker_test"] = new
 
     assert "train" in splits, "No training data could be loaded!"
     dd = DatasetDict(splits)

@@ -1,0 +1,12 @@
+# Frozen medical_test (spk01): the 11 files held out since the first model. Never train on these.
+spk01_0003.wav
+spk01_0076.wav
+spk01_0090.wav
+spk01_0034.wav
+spk01_0080.wav
+spk01_0112.wav
+spk01_0052.wav
+spk01_0004.wav
+spk01_0001.wav
+spk01_0053.wav
+spk01_0039.wav

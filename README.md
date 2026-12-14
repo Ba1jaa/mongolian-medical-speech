@@ -229,13 +229,11 @@ python 07_train_tts_vits.py --data data/tts --out outputs/vits-mn
 |---|---|---|
 | Record | `my_data/record_app.py` | Saves each sentence as `wavs/spkXX_NNNN.wav` |
 | Check | `my_data/check_data.py` | Checks every file; passed files go into `metadata.csv` |
-| Prepare | `01_prepare_data.py`, `load_custom()` | Shuffles the recordings (seed 42): **90% go into `train`** together with FLEURS and Common Voice, **10% become `medical_test`** |
+| Prepare | `01_prepare_data.py`, `load_custom()` | The 11 files in `my_data/medical_test_files.txt` become **`medical_test`**; all recordings of **spk02** become **`new_speaker_test`** (a voice never heard in training); the rest go into **`train`** together with FLEURS and Common Voice |
 | Train | `03_finetune_whisper.py` | Trains on the `train` split, which includes my recordings |
-| Evaluate | `02_eval_asr.py --split medical_test` | Measures WER/CER on the held-out 10% of my recordings, before and after fine-tuning |
+| Evaluate | `02_eval_asr.py --split medical_test` / `--split new_speaker_test` | Measures WER/CER on the held-out recordings, before and after fine-tuning |
 
-With the current 117 files, about 106 are used for training and 11 for `medical_test`. The recordings are **not** used for TTS: `06_make_tts_dataset.py` reads `my_voice/raw/` instead.
-
-Note: the 10% split is random, so the same speaker appears in both train and test. For a fairer test once more speakers are recorded, hold out whole speakers (for example `spk09`, `spk10`) by editing `load_custom()`.
+Recordings of a sentence that is also in a test set are left out of `train`, so the model never learns a test answer (`--allow_sentence_overlap` turns this off for `new_speaker_test`; `--test_speakers spk02,spk03` holds out more voices). The recordings are **not** used for TTS: `06_make_tts_dataset.py` reads `my_voice/raw/` instead.
 
 ---
 
