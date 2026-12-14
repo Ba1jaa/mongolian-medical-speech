@@ -233,7 +233,7 @@ python 07_train_tts_vits.py --data data/tts --out outputs/vits-mn
 | Train | `03_finetune_whisper.py` | Trains on the `train` split, which includes my recordings |
 | Evaluate | `02_eval_asr.py --split medical_test` / `--split new_speaker_test` | Measures WER/CER on the held-out recordings, before and after fine-tuning |
 
-Recordings of a sentence that is also in a test set are left out of `train`, so the model never learns a test answer (`--allow_sentence_overlap` turns this off for `new_speaker_test`; `--test_speakers spk02,spk03` holds out more voices). The recordings are **not** used for TTS: `06_make_tts_dataset.py` reads `my_voice/raw/` instead.
+Other recordings of the `medical_test` sentences are left out of `train`. `new_speaker_unseen` is the part of `new_speaker_test` whose sentences are not in `train` either: a new voice *and* new sentences, the fairest test. `--test_speakers spk02,spk03` holds out more voices. The recordings are **not** used for TTS: `06_make_tts_dataset.py` reads `my_voice/raw/` instead.
 
 ---
 

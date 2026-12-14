@@ -113,3 +113,15 @@ TTS_CHAR_MAP = str.maketrans({"ө": "ѳ", "ш": "щ"})
 def tts_text(text: str) -> str:
     """Normalize text and map letters to the MMS-TTS Mongolian vocabulary."""
     return normalize_text(text).translate(TTS_CHAR_MAP)
+
+
+# Clearer MMS-TTS speech, chosen with 14_eval_tts.py (speech -> recognizer -> compare, 80 sentences):
+# default (rate 1.0, noise 0.667) WER 53.8%  ->  rate 0.9, noise 0.3  WER 47.9%.
+TTS_RATE = 0.9    # speaking_rate: 10% slower
+TTS_NOISE = 0.3   # noise_scale: steadier, less "wobbly" voice
+
+
+def tune_tts(model):
+    """Apply the clearer speech settings to a transformers VitsModel."""
+    model.speaking_rate, model.noise_scale = TTS_RATE, TTS_NOISE
+    return model

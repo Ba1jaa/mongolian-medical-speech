@@ -24,7 +24,7 @@ import torch
 from transformers import AutoTokenizer, VitsModel, pipeline
 
 from asr_postprocess import correct_text, decode_kwargs
-from mn_text import normalize_text, tts_text
+from mn_text import normalize_text, tts_text, tune_tts
 
 # PUBLIC=1: make a temporary public link (gradio.live) and hide the private example recordings.
 PUBLIC = os.getenv("PUBLIC") == "1"
@@ -46,7 +46,7 @@ print("Loading original ASR:", BASE_MODEL)
 asr_base = pipeline("automatic-speech-recognition", model=BASE_MODEL, device=DEVICE,
                     chunk_length_s=30, generate_kwargs=GEN)
 print("Loading TTS:", TTS_MODEL)
-tts_model = VitsModel.from_pretrained(TTS_MODEL).eval()
+tts_model = tune_tts(VitsModel.from_pretrained(TTS_MODEL).eval())
 tts_tok = AutoTokenizer.from_pretrained(TTS_MODEL)
 
 

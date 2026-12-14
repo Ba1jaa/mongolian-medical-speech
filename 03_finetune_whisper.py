@@ -29,6 +29,7 @@ from dataclasses import dataclass
 from typing import Any, Dict, List
 
 import evaluate
+import numpy as np
 import torch
 from datasets import Audio, concatenate_datasets, load_from_disk
 from transformers import (Seq2SeqTrainer, Seq2SeqTrainingArguments,
@@ -49,6 +50,9 @@ ap.add_argument("--eval_samples", type=int, default=0, help="use only N validati
 ap.add_argument("--resume", action="store_true", help="continue from the last checkpoint in --out")
 ap.add_argument("--repeat_custom", type=int, default=1,
                 help="repeat own recordings (spkNN_*.wav) N times in training, so medical words get more weight")
+ap.add_argument("--augment", action="store_true",
+                help="with --repeat_custom: the extra copies get random speed (0.9-1.1x), volume and noise, "
+                     "so they are new examples instead of exact duplicates")
 ap.add_argument("--allow_cpu", action="store_true", help="train even without a GPU (very slow)")
 args = ap.parse_args()
 
@@ -83,23 +87,42 @@ eval_ds = ds["validation"]
 if args.repeat_custom > 1:
     paths = [a["path"] or "" for a in train_ds.cast_column("audio", Audio(decode=False))["audio"]]
     own = [i for i, p in enumerate(paths) if os.path.basename(p).startswith("spk")]
+    train_ds = train_ds.add_column("aug", [0] * len(train_ds))
     if own:
-        train_ds = concatenate_datasets([train_ds, train_ds.select(own * (args.repeat_custom - 1))]).shuffle(seed=42)
-    print(f"Own recordings: {len(own)} x {args.repeat_custom} -> train size {len(train_ds)}")
+        extra = train_ds.select(own * (args.repeat_custom - 1))
+        extra = extra.remove_columns("aug").add_column("aug", [int(args.augment)] * len(extra))
+        train_ds = concatenate_datasets([train_ds, extra]).shuffle(seed=42)
+    print(f"Own recordings: {len(own)} x {args.repeat_custom} -> train size {len(train_ds)}"
+          f"{' (copies augmented)' if args.augment else ''}")
 if args.eval_samples:
     eval_ds = eval_ds.shuffle(seed=42).select(range(min(args.eval_samples, len(eval_ds))))
 
 
-def prepare(batch):
+def augment(x, rng):
+    """Speed 0.9-1.1x (changes tempo and pitch, like a different speaker), volume, background noise."""
+    speed = rng.uniform(0.9, 1.1)
+    n = int(len(x) / speed)
+    x = np.interp(np.linspace(0, len(x) - 1, n), np.arange(len(x)), x)
+    x = x * rng.uniform(0.6, 1.4)
+    snr_db = rng.uniform(15, 35)
+    noise = rng.normal(0, 1, len(x)) * np.sqrt(np.mean(x ** 2) / 10 ** (snr_db / 10) + 1e-12)
+    return np.clip(x + noise, -1, 1).astype(np.float32)
+
+
+def prepare(batch, idx):
     a = batch["audio"]
-    batch["input_features"] = fe(a["array"], sampling_rate=a["sampling_rate"]).input_features[0]
+    x = a["array"]
+    if batch.get("aug"):
+        x = augment(np.asarray(x, dtype=np.float32), np.random.default_rng(idx))
+    batch["input_features"] = fe(x, sampling_rate=a["sampling_rate"]).input_features[0]
     batch["labels"] = tok(batch["sentence"]).input_ids
     return batch
 
 
 # Only the splits used for training are converted (test splits are evaluated with 02_eval_asr.py).
-train_ds = train_ds.map(prepare, remove_columns=["audio", "sentence"], desc="features: train")
-eval_ds = eval_ds.map(prepare, remove_columns=["audio", "sentence"], desc="features: validation")
+train_ds = train_ds.map(prepare, with_indices=True, desc="features: train",
+                        remove_columns=[c for c in train_ds.column_names if c in ("audio", "sentence", "aug")])
+eval_ds = eval_ds.map(prepare, with_indices=True, remove_columns=["audio", "sentence"], desc="features: validation")
 
 
 @dataclass

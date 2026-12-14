@@ -25,6 +25,7 @@ ap.add_argument("--data", default="data/asr")
 ap.add_argument("--split", default="medical_test")
 ap.add_argument("--max_samples", type=int, default=0)
 ap.add_argument("--save", default="")
+ap.add_argument("--settings", default="greedy,beam5,beam5+prompt", help="comma-separated subset")
 args = ap.parse_args()
 
 ds = load_from_disk(args.data)[args.split]
@@ -58,6 +59,8 @@ cache_path = f"results/raw_{args.model.strip('/').replace('/', '_')}_{args.split
 cache = json.load(open(cache_path, encoding="utf-8")) if os.path.exists(cache_path) else {}
 rows, table = [], []
 for name, beams, use_prompt in [("greedy", 1, False), ("beam5", 5, False), ("beam5+prompt", 5, True)]:
+    if name not in args.settings.split(","):
+        continue
     if name not in cache:
         cache[name] = run(beams, use_prompt)
         json.dump(cache, open(cache_path, "w", encoding="utf-8"), ensure_ascii=False, indent=0)

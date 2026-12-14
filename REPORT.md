@@ -118,6 +118,33 @@ a general word list, but Mongolian has so many word endings that it broke correc
 The demo and API use greedy + correction. `medical_test` has only 11 sentences, so differences of a
 few percent are within noise.
 
+### 4.4 A new voice: speaker spk02 (never used for training)
+
+A second person recorded 64 sentences. None of them is used for training (`new_speaker_test`);
+26 of their sentences are not in the training data either (`new_speaker_unseen`).
+
+| Model (greedy + medical-term correction) | `new_speaker_test` (64) WER / CER | `new_speaker_unseen` (26) WER / CER |
+|---|---|---|
+| `Blgn94/whisper-small-mn-v3` | 49.4% / 20.2% | 45.0% / 17.6% |
+| **`whisper-small-mn-med` (ours)** | **39.7% / 16.1%** | **42.0% / 16.0%** |
+
+Our model also works better than the starting model for a voice it has never heard.
+
+### 4.5 TTS: automatic intelligibility check ([14_eval_tts.py](14_eval_tts.py))
+
+Each of 80 sentences is spoken by MMS-TTS and transcribed back by `Blgn94/whisper-small-mn-v3`
+(a recognizer not trained on our sentences); the difference shows words that are hard to understand.
+
+| TTS setting | WER | CER |
+|---|---|---|
+| Default (speaking rate 1.0, noise 0.667) | 53.8% | 19.7% |
+| **10% slower, steadier voice (rate 0.9, noise 0.3)** | **47.9%** | **17.2%** |
+
+Chosen on 40 sentences and confirmed on all 80; the demo and API use it. Hardest for the TTS: drug names
+(креатинин, ципрофлоксацин, амлодипин), "миллиграмм" and decimals ("таслал"). Instructions and symptoms
+are clearest (CER about 10%). The recognizer makes its own mistakes, so these numbers are a relative
+comparison, not a listener score.
+
 ## 5. Findings
 
 1. **The original Whisper cannot write Mongolian.** It answers in Latin letters or gets stuck repeating

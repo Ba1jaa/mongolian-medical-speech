@@ -21,7 +21,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel
 from transformers import AutoTokenizer, VitsModel, pipeline
 
-from mn_text import normalize_text, tts_text
+from mn_text import normalize_text, tts_text, tune_tts
 
 ASR_MODEL = os.getenv("ASR_MODEL", "openai/whisper-small")
 TTS_MODEL = os.getenv("TTS_MODEL", "facebook/mms-tts-mon")
@@ -31,7 +31,7 @@ app = FastAPI(title="Mongolian Speech API")
 asr = pipeline("automatic-speech-recognition", model=ASR_MODEL,
                device="cuda" if torch.cuda.is_available() else ("mps" if torch.backends.mps.is_available() else "cpu"), chunk_length_s=30,
                generate_kwargs={"language": "mongolian", "task": "transcribe"})
-tts_model = VitsModel.from_pretrained(TTS_MODEL).eval()
+tts_model = tune_tts(VitsModel.from_pretrained(TTS_MODEL).eval())
 tts_tok = AutoTokenizer.from_pretrained(TTS_MODEL)
 
 
