@@ -29,8 +29,9 @@ from mn_text import normalize_text, tts_text, tune_tts
 # PUBLIC=1: make a temporary public link (gradio.live) and hide the private example recordings.
 PUBLIC = os.getenv("PUBLIC") == "1"
 FT_MODEL = os.getenv("ASR_MODEL", "outputs/whisper-base-mn/final")
-# Our own fine-tunes live in outputs/; anything else is a public Mongolian model from the Hub.
-FT_NAME = "Fine-tuned model (ours)" if FT_MODEL.startswith("outputs/") else "Mongolian-trained Whisper"
+# Our own fine-tunes: local outputs/ folders or the published Hub copy (Ba1jaa/whisper-small-mn-med).
+FT_NAME = ("Fine-tuned model (ours)" if FT_MODEL.startswith("outputs/") or "-med" in FT_MODEL
+           else "Mongolian-trained Whisper")
 BASE_MODEL = os.getenv("BASE_MODEL", "openai/whisper-base")
 TTS_MODEL = os.getenv("TTS_MODEL", "facebook/mms-tts-mon")
 DEVICE = "cuda" if torch.cuda.is_available() else ("mps" if torch.backends.mps.is_available() else "cpu")

@@ -12,7 +12,7 @@ export DEBIAN_FRONTEND=noninteractive  # no prompts (iptables-persistent asks ot
 REPO=https://github.com/Ba1jaa/mongolian-medical-speech.git
 APP_DIR=/opt/medspeech
 ENV_FILE=/etc/medspeech.env
-ASR_MODEL=${ASR_MODEL:-Blgn94/whisper-small-mn-v3}
+ASR_MODEL=${ASR_MODEL:-Ba1jaa/whisper-small-mn-med}
 
 echo "==> System packages"
 sudo -E apt-get update -y
@@ -43,7 +43,7 @@ if [ ! -f "$ENV_FILE" ]; then
   sudo tee "$ENV_FILE" >/dev/null <<CONF
 PUBLIC=1
 ASR_MODEL=$ASR_MODEL
-BASE_MODEL=openai/whisper-base
+BASE_MODEL=Blgn94/whisper-small-mn-v3
 TTS_MODEL=facebook/mms-tts-mon
 API_KEYS=$KEY
 RATE_PER_MIN=20

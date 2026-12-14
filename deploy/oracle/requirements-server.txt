@@ -10,3 +10,4 @@ soundfile
 scipy
 numpy
 jiwer
+rapidfuzz
