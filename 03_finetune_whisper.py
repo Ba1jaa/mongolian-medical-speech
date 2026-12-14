@@ -16,7 +16,11 @@ Local Mac presets:
   # real local run, whisper-base (~5 GB memory, ~18 s per step on an M2 -> ~5 h)
   python 03_finetune_whisper.py --model openai/whisper-base --steps 1000 --batch 2 --accum 8 \
       --eval_steps 500 --eval_samples 100 --out outputs/whisper-base-mn
-  # whisper-small on 8 GB: works, but slow and close to the memory limit
+  # whisper-small on 8 GB, decoder only (recommended on a Mac): see train_mac.sh
+  python 03_finetune_whisper.py --model Blgn94/whisper-small-mn-v3 --data data/asr_v2 --freeze_encoder \
+      --steps 300 --batch 1 --accum 8 --lr 1e-5 --eval_steps 100 --eval_samples 30 --repeat_custom 5 --augment \
+      --out outputs/whisper-small-mn-med-mac
+  # whisper-small on 8 GB, full model: stalls (runs out of memory); use Colab instead
   python 03_finetune_whisper.py --model openai/whisper-small --steps 2000 --batch 1 --accum 16 \
       --eval_steps 500 --eval_samples 100 --out outputs/whisper-small-mn
 """
@@ -53,6 +57,9 @@ ap.add_argument("--repeat_custom", type=int, default=1,
 ap.add_argument("--augment", action="store_true",
                 help="with --repeat_custom: the extra copies get random speed (0.9-1.1x), volume and noise, "
                      "so they are new examples instead of exact duplicates")
+ap.add_argument("--freeze_encoder", action="store_true",
+                help="train only the decoder (the 'writer'): about half the memory, fits whisper-small on an 8 GB Mac; "
+                     "learns vocabulary and spelling, less about new voices")
 ap.add_argument("--allow_cpu", action="store_true", help="train even without a GPU (very slow)")
 args = ap.parse_args()
 
@@ -160,6 +167,10 @@ model.generation_config.language = "mongolian"
 model.generation_config.task = "transcribe"
 model.generation_config.forced_decoder_ids = None
 model.config.use_cache = False  # needed with gradient checkpointing
+if args.freeze_encoder:
+    model.freeze_encoder()
+    n = sum(p.numel() for p in model.parameters() if p.requires_grad)
+    print(f"Encoder frozen: training {n / 1e6:.0f}M of {model.num_parameters() / 1e6:.0f}M parameters")
 
 warmup = args.warmup if args.warmup >= 0 else min(500, args.steps // 10)
 
