@@ -58,8 +58,8 @@ def stt_ours(audio):
 
 
 def transcribe(audio_path, reference):
-    if not audio_path:
-        return "Record or upload audio first.", "", ""
+    if not audio_path:  # on a phone the recording may still be uploading right after Stop
+        return "No audio yet. Record or upload, wait a second, then press Transcribe.", "", ""
     audio, _ = librosa.load(audio_path, sr=16000, mono=True)
     if PUBLIC:
         audio = audio[:16000 * int(os.getenv("MAX_AUDIO_SEC", "60"))]  # keep public server responsive
@@ -125,6 +125,11 @@ TTS_EXAMPLES = [
     ["Даралтаа өдөр бүр хэмжиж, эмчдээ үзүүлээрэй."],
 ]
 
+# Name shown above our transcript (ASR_LABEL overrides it)
+OUR_LABEL = os.getenv("ASR_LABEL", "Our model: Mongolian Medical Whisper" if FT_NAME.endswith("(ours)")
+                      else f"{FT_NAME}: " + os.path.basename(FT_MODEL.rstrip("/")))
+
+
 def short(model):
     """Model name without folders, e.g. outputs/whisper-small-mn-med-mac/final -> whisper-small-mn-med-mac."""
     return os.path.basename(model.rstrip("/").removesuffix("/final"))
@@ -141,11 +146,13 @@ with gr.Blocks(title="Mongolian Medical Speech",
                 ref_in = gr.Textbox(label="Correct text (optional, to compute WER/CER)")
                 btn = gr.Button("Transcribe", variant="primary")
             with gr.Column():
-                ft_out = gr.Textbox(label=f"✅ {FT_NAME}: {short(FT_MODEL)}{' + spelling correction' if CORRECT else ''}",
-                                    lines=3, buttons=["copy"])
+                ft_out = gr.Textbox(label=f"✅ {OUR_LABEL}", lines=3, buttons=["copy"])
                 base_out = gr.Textbox(label=f"Original model: {short(BASE_MODEL)}", lines=3)
                 score_out = gr.Markdown()
         btn.click(transcribe, [audio_in, ref_in], [ft_out, base_out, score_out])
+        # Transcribe automatically when a recording stops or a file is uploaded (one tap fewer on phones)
+        audio_in.stop_recording(transcribe, [audio_in, ref_in], [ft_out, base_out, score_out])
+        audio_in.upload(transcribe, [audio_in, ref_in], [ft_out, base_out, score_out])
         if EXAMPLES:
             gr.Examples(EXAMPLES, [audio_in, ref_in], label="Medical test recordings (not used in training)")
     with gr.Tab("🔊 Listen"):
