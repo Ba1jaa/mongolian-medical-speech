@@ -1,0 +1,189 @@
+Stopping demo and recording app to free memory...
+1/3 Quality check and dataset (includes your newest recordings)
+1 files in wavs/ are not in the plan, e.g. ['.gitkeep']
+
+Wrote metadata.csv (passed files only) and qc_report.csv (all statuses).
+Own recordings: 290 train, 11 medical_test, 64 new_speaker_test (spk02; 18 with unseen sentences), 0 left out (same sentence as medical_test)
+train 3264 utterances
+validation 405 utterances
+test 949 utterances
+medical_test 11 utterances
+new_speaker_test 64 utterances
+new_speaker_unseen 18 utterances
+Saved to data/asr_v2
+2/3 Training 800 steps -> outputs/whisper-small-mn-med-mac
+W1214 21:10:19.787000 13397 .venv/lib/python3.11/site-packages/torch/distributed/elastic/multiprocessing/redirects.py:35] NOTE: Redirects are currently not supported in MacOs.
+Training on: mps
+Own recordings: 290 x 5 -> train size 4424 (copies augmented)
+
+Encoder frozen: training 154M of 242M parameters
+/Users/baljinnyam/mongolian-medical-speech/.venv/lib/python3.11/site-packages/transformers/training_args.py:1541: FutureWarning: `gradient_checkpointing` is deprecated and will be removed in v6. Use `activation_checkpointing` instead.
+  warnings.warn(f"`{old}` is deprecated and will be removed in v6. Use `{new}` instead.", FutureWarning)
+
+{'loss': '4.128', 'grad_norm': '86.5', 'learning_rate': '8e-06', 'epoch': '0.04521'}
+
+{'loss': '2.758', 'grad_norm': '101.4', 'learning_rate': '9.753e-06', 'epoch': '0.09042'}
+
+{'loss': '2.047', 'grad_norm': '83.09', 'learning_rate': '9.429e-06', 'epoch': '0.1356'}
+
+{'loss': '2.156', 'grad_norm': '43.62', 'learning_rate': '9.104e-06', 'epoch': '0.1808'}
+
+{'loss': '1.993', 'grad_norm': '61.48', 'learning_rate': '8.779e-06', 'epoch': '0.226'}
+
+{'loss': '2.1', 'grad_norm': '88.23', 'learning_rate': '8.455e-06', 'epoch': '0.2712'}
+
+{'loss': '1.717', 'grad_norm': '46.17', 'learning_rate': '8.13e-06', 'epoch': '0.3165'}
+
+{'loss': '1.723', 'grad_norm': '48.66', 'learning_rate': '7.805e-06', 'epoch': '0.3617'}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+{'loss': '1.486', 'grad_norm': '39.48', 'learning_rate': '7.481e-06', 'epoch': '0.4069'}
+
+{'loss': '1.411', 'grad_norm': '65.89', 'learning_rate': '7.156e-06', 'epoch': '0.4521'}
+
+{'loss': '1.483', 'grad_norm': '49.98', 'learning_rate': '6.831e-06', 'epoch': '0.4973'}
+
+{'loss': '1.485', 'grad_norm': '37.55', 'learning_rate': '6.506e-06', 'epoch': '0.5425'}
+
+{'loss': '1.265', 'grad_norm': '42.2', 'learning_rate': '6.182e-06', 'epoch': '0.5877'}
+
+{'loss': '1.223', 'grad_norm': '39.04', 'learning_rate': '5.857e-06', 'epoch': '0.6329'}
+
+{'loss': '1.298', 'grad_norm': '51.58', 'learning_rate': '5.532e-06', 'epoch': '0.6781'}
+
+{'loss': '1.195', 'grad_norm': '26.98', 'learning_rate': '5.208e-06', 'epoch': '0.7233'}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+{'loss': '1.07', 'grad_norm': '45.25', 'learning_rate': '4.883e-06', 'epoch': '0.7685'}
+
+{'loss': '1.03', 'grad_norm': '39.17', 'learning_rate': '4.558e-06', 'epoch': '0.8137'}
+
+{'loss': '0.9849', 'grad_norm': '51.62', 'learning_rate': '4.234e-06', 'epoch': '0.859'}
+
+{'loss': '1.023', 'grad_norm': '29.97', 'learning_rate': '3.909e-06', 'epoch': '0.9042'}
+
+{'loss': '0.8966', 'grad_norm': '48.45', 'learning_rate': '3.584e-06', 'epoch': '0.9494'}
+
+{'loss': '0.9515', 'grad_norm': '59.27', 'learning_rate': '3.26e-06', 'epoch': '0.9946'}
+
+{'loss': '0.7308', 'grad_norm': '17.24', 'learning_rate': '2.935e-06', 'epoch': '1.04'}
+
+{'loss': '0.7237', 'grad_norm': '41.98', 'learning_rate': '2.61e-06', 'epoch': '1.085'}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+{'loss': '0.6646', 'grad_norm': '26.74', 'learning_rate': '2.286e-06', 'epoch': '1.13'}
+
+  warnings.warn('resource_tracker: There appear to be %d '

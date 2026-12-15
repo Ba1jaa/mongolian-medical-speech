@@ -1,0 +1,57 @@
+== outputs/whisper-small-mn-med-mac/final medical_test
+| greedy | 47.8% | 21.2% |
+| greedy+correct | 40.3% | 20.5% |
+| Setting | WER | CER |
+|---|---|---|
+| greedy | 47.8% | 21.2% |
+| greedy+correct | 40.3% | 20.5% |
+== outputs/whisper-small-mn-med-mac/final new_speaker_test
+| greedy | 26.4% | 10.2% |
+| greedy+correct | 26.4% | 10.6% |
+| Setting | WER | CER |
+|---|---|---|
+| greedy | 26.4% | 10.2% |
+| greedy+correct | 26.4% | 10.6% |
+== outputs/whisper-small-mn-med-mac/final new_speaker_unseen
+| greedy | 28.3% | 9.1% |
+| greedy+correct | 27.4% | 9.0% |
+| Setting | WER | CER |
+|---|---|---|
+| greedy | 28.3% | 9.1% |
+| greedy+correct | 27.4% | 9.0% |
+== outputs/whisper-small-mn-med-mac/final FLEURS50
+| greedy | 16.9% | 6.7% |
+| greedy+correct | 17.2% | 6.8% |
+| Setting | WER | CER |
+|---|---|---|
+| greedy | 16.9% | 6.7% |
+| greedy+correct | 17.2% | 6.8% |
+== outputs/whisper-small-mn-med/final medical_test
+| greedy | 104.5% | 82.4% |
+| greedy+correct | 101.5% | 81.7% |
+| Setting | WER | CER |
+|---|---|---|
+| greedy | 104.5% | 82.4% |
+| greedy+correct | 101.5% | 81.7% |
+== outputs/whisper-small-mn-med/final new_speaker_test
+| greedy | 43.6% | 16.6% |
+| greedy+correct | 39.7% | 16.1% |
+| Setting | WER | CER |
+|---|---|---|
+| greedy | 43.6% | 16.6% |
+| greedy+correct | 39.7% | 16.1% |
+== outputs/whisper-small-mn-med/final new_speaker_unseen
+| greedy | 43.4% | 15.1% |
+| greedy+correct | 42.5% | 14.7% |
+| Setting | WER | CER |
+|---|---|---|
+| greedy | 43.4% | 15.1% |
+| greedy+correct | 42.5% | 14.7% |
+== outputs/whisper-small-mn-med/final FLEURS50
+| greedy | 15.8% | 5.9% |
+| greedy+correct | 16.2% | 6.0% |
+| Setting | WER | CER |
+|---|---|---|
+| greedy | 15.8% | 5.9% |
+| greedy+correct | 16.2% | 6.0% |
+zsh /private/tmp/claude-501/s/974374819377/scratchpad/eval_v2.sh  61.93s user 14.94s system 43% cpu 2:58.08 total

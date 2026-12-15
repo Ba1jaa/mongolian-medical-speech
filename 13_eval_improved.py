@@ -57,6 +57,8 @@ def run(beams, use_prompt):
 # Raw model outputs are cached, so changing only the corrector needs no new decoding.
 cache_path = f"results/raw_{args.model.strip('/').replace('/', '_')}_{args.split}_{len(refs)}.json"
 cache = json.load(open(cache_path, encoding="utf-8")) if os.path.exists(cache_path) else {}
+if cache.get("_refs") != refs:  # other sentences or another order (e.g. rebuilt dataset): decode again
+    cache = {"_refs": refs}
 rows, table = [], []
 for name, beams, use_prompt in [("greedy", 1, False), ("beam5", 5, False), ("beam5+prompt", 5, True)]:
     if name not in args.settings.split(","):

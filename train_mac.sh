@@ -1,17 +1,18 @@
 #!/bin/zsh
 # Train whisper-small on an 8 GB Mac (decoder only), then evaluate. Takes a few hours.
 #
-#   ./train_mac.sh            # full run (300 steps)
+#   ./train_mac.sh            # full run (400 steps, ~1 h on an 8 GB M-series Mac)
 #   ./train_mac.sh test       # 5-minute check of memory and speed (10 steps)
 #
 # Stops the demo and the recording app first (they need the memory); restart them afterwards.
 # Keep the Mac plugged in with the lid open. Log: results/train_mac.log
 set -e
+setopt NULL_GLOB  # a glob with no matches expands to nothing (zsh errors otherwise)
 cd "$(dirname "$0")"
 PY=.venv/bin/python
 export PYTORCH_ENABLE_MPS_FALLBACK=1 PYTHONUNBUFFERED=1
 OUT=outputs/whisper-small-mn-med-mac
-STEPS=300; EVAL=100
+STEPS=400; EVAL=200  # best at step 400; 800 ran out of memory after ~650 on 8 GB
 if [[ "$1" == "test" ]]; then OUT=outputs/whisper-mac-test; STEPS=10; EVAL=10; fi
 
 echo "Stopping demo and recording app to free memory..."

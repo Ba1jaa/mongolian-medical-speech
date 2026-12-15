@@ -12,8 +12,9 @@ medical text aloud, served through a REST API and a demo web page.
 | Source | Use | Size |
 |---|---|---|
 | Google FLEURS (Mongolian) | general speech, train / validation / test | ~2,970 train, 405 validation, 949 test clips |
-| Own medical recordings (speaker spk01) | medical vocabulary: symptoms, drugs, doses | 117 clips: 106 train, 11 held-out `medical_test` |
-| Medical sentence list | text for recordings | 503 sentences ([my_data/sentences.csv](my_data/sentences.csv)) |
+| Own recordings, speaker spk01 | medical vocabulary, doctor-patient conversation, everyday speech | 301 clips: 290 train (v3), 11 held-out `medical_test` |
+| Recordings, speaker spk02 (second person) | test only, never trained | 64 clips |
+| Sentence list | text for recordings | 701 sentences: 503 medical + 198 conversation/everyday ([my_data/sentences.csv](my_data/sentences.csv)) |
 
 All own recordings passed the quality check ([my_data/check_data.py](my_data/check_data.py)) and were
 recorded with signed consent. Recordings are **not** published (privacy).
@@ -144,6 +145,21 @@ Chosen on 40 sentences and confirmed on all 80; the demo and API use it. Hardest
 (креатинин, ципрофлоксацин, амлодипин), "миллиграмм" and decimals ("таслал"). Instructions and symptoms
 are clearest (CER about 10%). The recognizer makes its own mistakes, so these numbers are a relative
 comparison, not a listener score.
+
+### 4.6 Third model: `whisper-small-mn-med-mac` (trained on the Mac, more data)
+
+Trained on the 8 GB Mac (decoder only, [train_mac.sh](train_mac.sh)) from `Blgn94/whisper-small-mn-v3`,
+with 290 own recordings instead of 106, now including doctor-patient conversation and everyday sentences.
+Best validation score at step 400 (FLEURS WER 15.7%); a longer run ran out of memory after ~650 steps.
+
+| Model (greedy + medical-term correction) | `medical_test` (11) | `new_speaker_test` (64) | `new_speaker_unseen` (18) | FLEURS (50) |
+|---|---|---|---|---|
+| `whisper-small-mn-med` (v2) | 50.7% / 22.6% | 39.7% / 16.1% | 42.5% / 14.7% | 16.2% / 6.0% |
+| **`whisper-small-mn-med-mac` (v3)** | **40.3% / 20.5%** | **26.4% / 10.6%** | **27.4% / 9.0%** | 17.2% / 6.8% |
+
+WER / CER. More recordings helped most for the second speaker's voice (WER 39.7% → 26.4%), also on
+sentences that were never in training (42.5% → 27.4%), so the model learned more than the training sentences.
+General speech (FLEURS) stays about the same. The demo now uses v3.
 
 ## 5. Findings
 
