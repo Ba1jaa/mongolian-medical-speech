@@ -125,24 +125,30 @@ TTS_EXAMPLES = [
     ["Даралтаа өдөр бүр хэмжиж, эмчдээ үзүүлээрэй."],
 ]
 
+def short(model):
+    """Model name without folders, e.g. outputs/whisper-small-mn-med-mac/final -> whisper-small-mn-med-mac."""
+    return os.path.basename(model.rstrip("/").removesuffix("/final"))
+
+
 with gr.Blocks(title="Mongolian Medical Speech",
                delete_cache=(3600, 3600) if PUBLIC else None) as demo:  # public: delete uploads hourly
     gr.Markdown("# 🩺 Mongolian Medical Speech AI\n"
                 "Speech-to-text (fine-tuned Whisper) and text-to-speech (Meta MMS) for Mongolian medical language.")
-    with gr.Tab("🎤 Speech → Text"):
+    with gr.Tab("🎤 Speak"):  # short tab names: all three fit on a phone screen
         with gr.Row():
             with gr.Column():
                 audio_in = gr.Audio(sources=["microphone", "upload"], type="filepath", label="Record or upload")
                 ref_in = gr.Textbox(label="Correct text (optional, to compute WER/CER)")
                 btn = gr.Button("Transcribe", variant="primary")
             with gr.Column():
-                ft_out = gr.Textbox(label=f"✅ {FT_NAME} ({FT_MODEL}){' + spelling correction' if CORRECT else ''}", lines=3)
-                base_out = gr.Textbox(label=f"Original model ({BASE_MODEL})", lines=3)
+                ft_out = gr.Textbox(label=f"✅ {FT_NAME}: {short(FT_MODEL)}{' + spelling correction' if CORRECT else ''}",
+                                    lines=3, buttons=["copy"])
+                base_out = gr.Textbox(label=f"Original model: {short(BASE_MODEL)}", lines=3)
                 score_out = gr.Markdown()
         btn.click(transcribe, [audio_in, ref_in], [ft_out, base_out, score_out])
         if EXAMPLES:
             gr.Examples(EXAMPLES, [audio_in, ref_in], label="Medical test recordings (not used in training)")
-    with gr.Tab("🔊 Text → Speech"):
+    with gr.Tab("🔊 Listen"):
         txt_in = gr.Textbox(label="Mongolian text", lines=3, value=TTS_EXAMPLES[0][0])
         speak_btn = gr.Button("Speak", variant="primary")
         tts_out = gr.Audio(label="Speech", type="numpy")
