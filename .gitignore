@@ -4,6 +4,8 @@ __MACOSX/
 data/
 outputs/
 my_data/wavs/
+my_voice/
+.venv-voice/
 my_data/test_wavs/
 my_data/consent_signed/
 __pycache__/

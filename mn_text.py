@@ -125,3 +125,54 @@ def tune_tts(model):
     """Apply the clearer speech settings to a transformers VitsModel."""
     model.speaking_rate, model.noise_scale = TTS_RATE, TTS_NOISE
     return model
+
+
+# ---- Natural speech for the "my voice" TTS (15_voice_server.py) ----
+# normalize_text() writes "5 мг" as "тав миллиграмм"; people say "таван миллиграмм". normalize_text() must stay
+# as it is, because the ASR models were trained and scored with it, so speech has its own rules here.
+# IMPORTANT: have a native speaker check these forms.
+BEFORE_NOUN = {"гурав": "гурван", "дөрөв": "дөрвөн", "тав": "таван", "зургаа": "зургаан", "долоо": "долоон",
+               "найм": "найман", "ес": "есөн", "арав": "арван", "хорь": "хорин", "гуч": "гучин", "дөч": "дөчин",
+               "тавь": "тавин", "жар": "жаран", "дал": "далан", "ер": "ерэн", "зуу": "зуун", "мянга": "мянган"}
+# After these words the number stands alone: "даралт ер байна"
+NOT_NOUN = {"байна", "байсан", "болсон", "болно", "байв", "ба", "болон", "буюу"}
+
+
+def _spoken_number(n: int, before_noun: bool) -> str:
+    words = number_to_words(n).split()
+    for i, w in enumerate(words[:-1]):  # "тав зуу" -> "таван зуу"
+        if words[i + 1] in ("зуу", "зуун", "мянга", "сая", "тэрбум"):
+            words[i] = BEFORE_NOUN.get(w, w)
+    if before_noun:
+        words[-1] = BEFORE_NOUN.get(words[-1], words[-1])
+    return " ".join(words)
+
+
+def voice_text(text: str) -> str:
+    """Numbers and units as people say them; keeps capitals and punctuation, which give natural pauses."""
+    t = re.sub(r"\s+", " ", text).strip()
+    unit_re = "|".join(sorted(UNITS, key=len, reverse=True))
+    t = re.sub(rf"(\d+(?:[.,]\d+)?)\s*({unit_re})(?![\w/])", lambda m: f"{m[1]} {UNITS[m[2]]}", t)
+    t = re.sub(r"(\d)\s*%", r"\1 хувь", t)
+
+    def number(m):
+        following = re.match(r" ([^\W\d_]+)", t[m.end():])
+        noun = bool(following) and following[1].lower() not in NOT_NOUN
+        if m[2] is None:
+            return _spoken_number(int(m[1]), noun)
+        digits = [number_to_words(int(d)) for d in m[2]]
+        if noun:
+            digits[-1] = BEFORE_NOUN.get(digits[-1], digits[-1])
+        return f"{_spoken_number(int(m[1]), False)} таслал {' '.join(digits)}"
+
+    t = re.sub(r"(\d+)(?:[.,](\d+))?", number, t)
+    return t[:1].upper() + t[1:]
+
+
+# Example sentences of the demo; 15_voice_server.py --prepare makes them in advance.
+DEMO_SENTENCES = [
+    "Өвчтөнд өдөрт 2 удаа 5 мг өгнө.",
+    "Метформин 500 мг өдөрт нэг удаа хоолны дараа ууна.",
+    "Толгой өвдөөд гурван хоног болж байна.",
+    "Даралтаа өдөр бүр хэмжиж, эмчдээ үзүүлээрэй.",
+]

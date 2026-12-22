@@ -88,6 +88,7 @@ Values over 100% mean the model invented repeated text.
 | `12_build_lexicon.py`, `asr_postprocess.py`, `lexicon/` | Medical-term correction and its word lists |
 | `13_eval_improved.py` | Evaluates decoding settings and correction |
 | `14_eval_tts.py` | TTS intelligibility check |
+| `15_voice_server.py` | TTS in your own voice, used by the demo (optional) |
 | `train_mac.sh` | Trains and evaluates v3 on an 8 GB Mac |
 | `notebooks/medical_speech_colab.ipynb` | Runs everything on Google Colab |
 | **`my_data/`** | **My own medical speech data** |
@@ -243,6 +244,14 @@ Interactive docs: http://localhost:8000/docs
 ASR_MODEL=outputs/whisper-small-mn-med-mac/final python 09_demo.py   # open http://127.0.0.1:7860
 ```
 Three tabs: **Speech → Text** (record or pick a medical test recording; shows the original and the fine-tuned Whisper side by side, with WER/CER), **Text → Speech** (type Mongolian medical text and listen), **Results** (the WER/CER table from `results/*.log`). The command above uses v3; without `ASR_MODEL` the demo loads the older `outputs/whisper-base-mn/final`. Write-up: [REPORT.md](REPORT.md).
+
+### Optional: your own voice in the demo
+`15_voice_server.py` reads text in a voice copied from one 6–10 second recording ([OronTTS](https://huggingface.co/btsee/oron-tts), CC-BY-4.0). Try your voice first in `notebooks/my_voice_tts.ipynb`. Setup is at the top of the script. Then:
+```bash
+.venv-voice/bin/python 15_voice_server.py                                   # terminal 1
+VOICE_URL=http://127.0.0.1:8001 ASR_MODEL=outputs/whisper-small-mn-med-mac/final python 09_demo.py   # terminal 2
+```
+Choose the voice in the **Listen** tab. `my_voice/` is private and not in git, and a public demo link never offers this voice.
 
 ### Optional: custom TTS voice
 Needs 1+ hours from a single speaker. Put the recordings in `my_voice/raw/` with `my_voice/metadata.csv` (`path,text`), then:

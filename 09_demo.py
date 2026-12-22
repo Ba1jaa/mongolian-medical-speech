@@ -8,23 +8,29 @@ Step 9 - Demo for presentations: Mongolian medical speech-to-text and text-to-sp
 Tabs:
   1. Speech -> Text : record or upload audio; compares the original Whisper with the
                       fine-tuned model side by side.
-  2. Text -> Speech : type Mongolian medical text, hear it (Meta MMS, Mongolian).
+  2. Text -> Speech : type Mongolian medical text, hear it (Meta MMS, Mongolian). With VOICE_URL set,
+                      also in your own voice (start 15_voice_server.py first).
   3. Results        : WER / CER table from results/*.log (made by 02_eval_asr.py).
 """
 import glob
+import io
+import json
 import os
 import re
+import urllib.error
+import urllib.request
 
 os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")
 
 import gradio as gr
 import librosa
 import numpy as np
+import soundfile as sf
 import torch
 from transformers import AutoTokenizer, VitsModel, pipeline
 
 from asr_postprocess import correct_text, decode_kwargs
-from mn_text import normalize_text, tts_text, tune_tts
+from mn_text import DEMO_SENTENCES, normalize_text, tts_text, tune_tts, voice_text
 
 # PUBLIC=1: make a temporary public link (gradio.live) and hide the private example recordings.
 PUBLIC = os.getenv("PUBLIC") == "1"
@@ -32,6 +38,9 @@ FT_MODEL = os.getenv("ASR_MODEL", "outputs/whisper-base-mn/final")
 # Our own fine-tunes: local outputs/ folders or the published Hub copy (Ba1jaa/whisper-small-mn-med).
 FT_NAME = ("Fine-tuned model (ours)" if FT_MODEL.startswith("outputs/") or "-med" in FT_MODEL
            else "Mongolian-trained Whisper")
+# Your own voice (15_voice_server.py). Never on a public link: visitors could make it say anything.
+VOICE_URL = "" if PUBLIC else os.getenv("VOICE_URL", "").rstrip("/")
+MY_VOICE, MMS_VOICE = "My voice (AI copy)", "Meta MMS"
 BASE_MODEL = os.getenv("BASE_MODEL", "openai/whisper-base")
 TTS_MODEL = os.getenv("TTS_MODEL", "facebook/mms-tts-mon")
 DEVICE = "cuda" if torch.cuda.is_available() else ("mps" if torch.backends.mps.is_available() else "cpu")
@@ -78,9 +87,25 @@ def transcribe(audio_path, reference):
     return ft, base, score
 
 
-def speak(text):
+def my_voice(text):
+    """(sample rate, audio) from 15_voice_server.py."""
+    req = urllib.request.Request(VOICE_URL + "/speak", json.dumps({"text": text}).encode(),
+                                 {"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=600) as r:
+            wav, sr = sf.read(io.BytesIO(r.read()), dtype="float32")
+    except urllib.error.HTTPError as e:
+        raise gr.Error(f"My voice: {e.read().decode(errors='replace')[:200]}")
+    except OSError:
+        raise gr.Error("The voice server is not running. Start 15_voice_server.py, or choose Meta MMS.")
+    return sr, wav
+
+
+def speak(text, voice=MMS_VOICE):
     if not text or not text.strip():
         return None, ""
+    if VOICE_URL and voice == MY_VOICE:
+        return my_voice(text), voice_text(text)
     if PUBLIC:
         text = text[:int(os.getenv("MAX_TEXT_CHARS", "500"))]
     norm = tts_text(text)
@@ -118,12 +143,7 @@ if os.path.exists(meta) and not PUBLIC:
         if os.path.exists(p):
             EXAMPLES.append([p, texts.get(w, "")])
 
-TTS_EXAMPLES = [
-    ["Өвчтөнд өдөрт 2 удаа 5 мг өгнө."],
-    ["Метформин 500 мг өдөрт нэг удаа хоолны дараа ууна."],
-    ["Толгой өвдөөд гурав хоног болж байна."],
-    ["Даралтаа өдөр бүр хэмжиж, эмчдээ үзүүлээрэй."],
-]
+TTS_EXAMPLES = [[s] for s in DEMO_SENTENCES]
 
 # Name shown above our transcript (ASR_LABEL overrides it)
 OUR_LABEL = os.getenv("ASR_LABEL", "Our model: Mongolian Medical Whisper" if FT_NAME.endswith("(ours)")
@@ -157,10 +177,12 @@ with gr.Blocks(title="Mongolian Medical Speech",
             gr.Examples(EXAMPLES, [audio_in, ref_in], label="Medical test recordings (not used in training)")
     with gr.Tab("🔊 Listen"):
         txt_in = gr.Textbox(label="Mongolian text", lines=3, value=TTS_EXAMPLES[0][0])
+        voice_in = gr.Radio([MY_VOICE, MMS_VOICE] if VOICE_URL else [MMS_VOICE], label="Voice",
+                            value=MY_VOICE if VOICE_URL else MMS_VOICE, visible=bool(VOICE_URL))
         speak_btn = gr.Button("Speak", variant="primary")
         tts_out = gr.Audio(label="Speech", type="numpy")
         norm_out = gr.Textbox(label="Normalized text (numbers and units written out)")
-        speak_btn.click(speak, txt_in, [tts_out, norm_out])
+        speak_btn.click(speak, [txt_in, voice_in], [tts_out, norm_out])
         gr.Examples(TTS_EXAMPLES, txt_in)
     with gr.Tab("📊 Results"):
         res_md = gr.Markdown(results_table())
