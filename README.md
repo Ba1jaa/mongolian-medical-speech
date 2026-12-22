@@ -1,9 +1,13 @@
 # Mongolian Medical Speech Recognition (ASR) and Speech Synthesis (TTS)
 
-Speech-to-text and text-to-speech for Mongolian medical systems. The project fine-tunes OpenAI Whisper on public Mongolian speech plus medical sentences I recorded myself, evaluates it on a held-out medical test set, and serves it as a REST API.
+Speech-to-text and text-to-speech for Mongolian medical systems. The project fine-tunes Whisper on public Mongolian speech plus our own medical recordings, tests it on held-out sentences and a second speaker, and serves it as a REST API.
+
+**Best result:** 26.4% word error rate (10.6% character error rate) on 64 clips from a speaker never used in training. See [Results](#results) and the full [REPORT.md](REPORT.md).
+
+> Internship prototype, not for clinical use. The model still gets some drug names and doses wrong, so a person must check every transcript.
 
 ```
-My medical recordings (my_data/wavs)  +  Common Voice  +  FLEURS
+Own medical recordings (my_data/wavs)  +  FLEURS  (+ Common Voice, optional)
    -> text normalization (mn_text.py)
    -> baseline evaluation (WER / CER)
    -> fine-tune Whisper                  -> evaluate on medical_test
@@ -32,16 +36,35 @@ My medical recordings (my_data/wavs)  +  Common Voice  +  FLEURS
 
 | Part | Status |
 |---|---|
-| Pipeline code (data prep, evaluation, Whisper fine-tune, transcription, TTS, API) | Done (`01_` to `08_` scripts) |
+| Pipeline code (data prep, evaluation, Whisper fine-tune, transcription, TTS, API) | Done (`01_` to `14_` scripts) |
 | Mongolian text normalizer: numbers, units (мг, мл…), punctuation | Done (`mn_text.py`) |
-| Medical sentence set: **503 sentences** in 7 categories (symptoms, doses, instructions, …), 20 read by every speaker | Done (`my_data/sentences.csv`) |
-| Recording plan: 10 speakers × ~117 sentences = **1166 files (~1.6 h)** | Done (`my_data/recording_plan.csv`, `speaker_sheets/`) |
+| Sentence set: **701 sentences** (503 medical in 7 categories + 198 conversation and everyday) | Done (`my_data/sentences.csv`) |
+| Recording plan: 10 speakers, **1750 files** | Done (`my_data/recording_plan.csv`, `speaker_sheets/`) |
 | Bilingual consent form | Done (`my_data/consent_form.pdf`) |
 | Browser recording app and quality-check script | Done (`record_app.py`, `check_data.py`) |
-| **Recordings, speaker spk01: 117 / 117 files, all passed the quality check, ~7.6 min** | Done (`my_data/wavs/`) |
-| Recordings, speakers spk02–spk10 | Not recorded yet (marked `missing` in `qc_report.csv`) |
+| **Recordings, spk01: 301 files, all passed the quality check, 19.2 min** | Done, used for training (11 held out) |
+| **Recordings, spk02: 64 files, all passed the quality check, 4.4 min** | Done, used only for testing |
+| Recordings, spk03–spk10 | Not recorded yet (marked `missing` in `qc_report.csv`) |
 | Colab notebook that runs the whole ASR pipeline on a free GPU | Done (`notebooks/medical_speech_colab.ipynb`) |
-| Whisper fine-tune and results | *Fill in after the training run (see the results table in [section 7](#7-next-steps))* |
+| Whisper fine-tuning: three models (v1, v2, v3) | Done, see the results below |
+| Medical-term correction of the transcripts | Done (`asr_postprocess.py`) |
+| Demo page and public API server | Done (`09_demo.py`, `11_public_server.py`) |
+| Final report | Draft in [REPORT.md](REPORT.md) |
+| TTS listening test (MOS) | Not done |
+
+### Results
+
+WER / CER, lower is better. v2 and v3 use greedy decoding and medical-term correction.
+
+| Model | `medical_test` (11) | `new_speaker_test` (64) | FLEURS |
+|---|---|---|---|
+| `whisper-base` (original) | 2064.2% / 1837.4% | – | 651.9% / 483.8% (100) |
+| v1 `whisper-base-mn` | 71.6% / 30.1% | – | 63.4% / 22.0% (100) |
+| v2 `whisper-small-mn-med` | 50.7% / 22.6% | 39.7% / 16.1% | 16.2% / 6.0% (50) |
+| **v3 `whisper-small-mn-med-mac`** | **40.3% / 20.5%** | **26.4% / 10.6%** | 17.2% / 6.8% (50) |
+
+The number of clips is in brackets; the FLEURS columns use different sample sizes, so v1 is not directly comparable there.
+Values over 100% mean the model invented repeated text.
 
 ---
 
@@ -58,10 +81,17 @@ My medical recordings (my_data/wavs)  +  Common Voice  +  FLEURS
 | `05_tts_baseline.py` | Mongolian TTS with Meta MMS (`facebook/mms-tts-mon`) |
 | `06_make_tts_dataset.py` | Turns single-speaker recordings into a TTS dataset (optional) |
 | `07_train_tts_vits.py` | Trains a custom VITS voice with Coqui TTS (optional) |
-| `08_api_server.py` | REST API: `/stt` and `/tts` |
+| `08_api_server.py` | Basic REST API: `/stt` and `/tts` |
+| `09_demo.py` | Gradio demo page |
+| `10_deploy_space.py` | Deploys the demo to a Hugging Face Space (optional) |
+| `11_public_server.py` | Demo and REST API in one server, with API keys and limits |
+| `12_build_lexicon.py`, `asr_postprocess.py`, `lexicon/` | Medical-term correction and its word lists |
+| `13_eval_improved.py` | Evaluates decoding settings and correction |
+| `14_eval_tts.py` | TTS intelligibility check |
+| `train_mac.sh` | Trains and evaluates v3 on an 8 GB Mac |
 | `notebooks/medical_speech_colab.ipynb` | Runs everything on Google Colab |
 | **`my_data/`** | **My own medical speech data** |
-| `my_data/sentences.csv` / `.txt` | The 503 medical sentences |
+| `my_data/sentences.csv` / `.txt` | The 701 sentences |
 | `my_data/make_plan.py` | Assigns sentences to speakers, writes `recording_plan.csv` and `speaker_sheets/` |
 | `my_data/recording_plan.csv` | File name, text and speaker for every planned recording |
 | `my_data/speaker_sheets/spkXX.txt` | Printable sentence list per speaker (for phone recording) |
@@ -83,7 +113,7 @@ My medical recordings (my_data/wavs)  +  Common Voice  +  FLEURS
 3. On your Mac, zip the recordings (`my_data/wavs` → `wavs.zip`) and upload the zip to Google Drive at `MyDrive/medical-speech/wavs.zip`.
 4. Run the cells from top to bottom. The notebook installs packages, unzips the wavs into `my_data/wavs`, runs the quality check, prepares data, evaluates the baseline, fine-tunes, and evaluates again. Datasets, checkpoints and the final model are saved to Google Drive, so a disconnect does not lose the work.
 
-### Option B: your own machine (needs an NVIDIA GPU with 16 GB+ for training)
+### Option B: your own machine (NVIDIA GPU with 16 GB+, or an Apple Silicon Mac with `train_mac.sh`)
 ```bash
 python -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
@@ -180,6 +210,7 @@ python 03_finetune_whisper.py --data data/asr --out outputs/whisper-small-mn
 - Progress: `tensorboard --logdir outputs/whisper-small-mn`
 - Out of memory: `--batch 4 --accum 4`
 - The final model is saved to `outputs/whisper-small-mn/final`.
+- **To reproduce v3 on an Apple Silicon Mac**, run `./train_mac.sh` instead (400 steps, about 1 hour). It saves to `outputs/whisper-small-mn-med-mac/final` and runs the evaluation.
 
 ### Step 5: Evaluate and transcribe
 ```bash
@@ -195,7 +226,7 @@ python 05_tts_baseline.py --text "Өвчтөнд өдөрт 2 удаа 5 мг ө
 
 ### Step 7: API server
 ```bash
-export ASR_MODEL=outputs/whisper-small-mn/final
+export ASR_MODEL=outputs/whisper-small-mn-med-mac/final
 export TTS_MODEL=facebook/mms-tts-mon
 uvicorn 08_api_server:app --host 0.0.0.0 --port 8000
 ```
@@ -209,9 +240,9 @@ Interactive docs: http://localhost:8000/docs
 
 ### Step 8: Demo for presentations
 ```bash
-python 09_demo.py        # open http://127.0.0.1:7860
+ASR_MODEL=outputs/whisper-small-mn-med-mac/final python 09_demo.py   # open http://127.0.0.1:7860
 ```
-Three tabs: **Speech → Text** (record or pick a medical test recording; shows the original and the fine-tuned Whisper side by side, with WER/CER), **Text → Speech** (type Mongolian medical text and listen), **Results** (the WER/CER table from `results/*.log`). Uses `outputs/whisper-base-mn/final`; set `ASR_MODEL=...` to use another model. Write-up: [REPORT.md](REPORT.md).
+Three tabs: **Speech → Text** (record or pick a medical test recording; shows the original and the fine-tuned Whisper side by side, with WER/CER), **Text → Speech** (type Mongolian medical text and listen), **Results** (the WER/CER table from `results/*.log`). The command above uses v3; without `ASR_MODEL` the demo loads the older `outputs/whisper-base-mn/final`. Write-up: [REPORT.md](REPORT.md).
 
 ### Optional: custom TTS voice
 Needs 1+ hours from a single speaker. Put the recordings in `my_voice/raw/` with `my_voice/metadata.csv` (`path,text`), then:
@@ -229,7 +260,7 @@ python 07_train_tts_vits.py --data data/tts --out outputs/vits-mn
 |---|---|---|
 | Record | `my_data/record_app.py` | Saves each sentence as `wavs/spkXX_NNNN.wav` |
 | Check | `my_data/check_data.py` | Checks every file; passed files go into `metadata.csv` |
-| Prepare | `01_prepare_data.py`, `load_custom()` | The 11 files in `my_data/medical_test_files.txt` become **`medical_test`**; all recordings of **spk02** become **`new_speaker_test`** (a voice never heard in training); the rest go into **`train`** together with FLEURS and Common Voice |
+| Prepare | `01_prepare_data.py`, `load_custom()` | The 11 files in `my_data/medical_test_files.txt` become **`medical_test`**; all recordings of **spk02** become **`new_speaker_test`** (a voice never heard in training); the rest go into **`train`** together with FLEURS (and Common Voice if you have access) |
 | Train | `03_finetune_whisper.py` | Trains on the `train` split, which includes my recordings |
 | Evaluate | `02_eval_asr.py --split medical_test` / `--split new_speaker_test` | Measures WER/CER on the held-out recordings, before and after fine-tuning |
 
@@ -239,24 +270,17 @@ Other recordings of the `medical_test` sentences are left out of `train`. `new_s
 
 ## 7. Next steps
 
-1. Record speakers spk02–spk10 (about 1050 more files, ~1.5 h in total).
-2. Run `check_data.py` again, then retrain on Colab.
-3. Hold out 1–2 whole speakers for `medical_test`.
-4. Fill in the results:
-
-| Model | WER `test` | CER `test` | WER `medical_test` | CER `medical_test` |
-|---|---|---|---|---|
-| whisper-small (baseline) | | | | |
-| whisper-small fine-tuned | | | | |
-
-5. Error analysis: which words fail (drug names, numbers?), then add sentences with those words.
-6. TTS listening test (MOS) and an API demo for the final report.
+1. Record more speakers, especially drug names and doses, and hold out 1–2 whole speakers for testing.
+2. Measure errors in drug names, numbers and units separately.
+3. Retrain the full `whisper-small` on Colab with all recordings.
+4. Have a medical professional review the sentences.
+5. TTS listening test (MOS).
 
 ---
 
 ## 8. Privacy
 
-- Every speaker signs the consent form; `speakers.csv` has no names.
+- Every speaker must sign the consent form before recording; `speakers.csv` has no names.
 - `.gitignore` keeps `wavs/*.wav` and signed forms out of git. Never upload the recordings to GitHub or Hugging Face.
 - No real patient data is used.
 - The system is an aid; a human must check transcribed doses and diagnoses.

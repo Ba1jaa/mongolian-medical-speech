@@ -12,9 +12,9 @@
 | **Project name** | Mongolian Medical Speech: ASR + TTS |
 | **Goal** | Build a speech-to-text and text-to-speech system for Mongolian medical use, served as a REST API |
 | **Base models** | OpenAI Whisper (ASR), Meta MMS-TTS `facebook/mms-tts-mon` (TTS) |
-| **Data** | FLEURS, Common Voice, and the project's own medical recordings (10 speakers) |
-| **Compute** | Google Colab (free T4 GPU), see [notebooks/medical_speech_colab.ipynb](notebooks/medical_speech_colab.ipynb) |
-| **Current status** | Pipeline code done. Speaker 1 of 10 recorded (117 of 1166 files, all passed QC). Dataset built. whisper-base fine-tuned locally (1000 steps): validation WER 64.1%, CER 21.8%. whisper-small on Colab pending GPU. |
+| **Data** | FLEURS and the project's own recordings (10 speakers planned, 2 recorded); Common Voice optional |
+| **Compute** | Google Colab (free T4 GPU), see [notebooks/medical_speech_colab.ipynb](notebooks/medical_speech_colab.ipynb), and an 8 GB Apple Silicon Mac ([train_mac.sh](train_mac.sh)) |
+| **Current status** | Pipeline, demo and API done. 2 of 10 speakers recorded (365 files, 23.6 min, all passed QC). Best model v3: WER 26.4%, CER 10.6% on a speaker never used in training. Open: slides, consent records, TTS listening test. |
 
 ## 2. Objectives
 
@@ -50,9 +50,9 @@ mongolian-medical-speech/
 ├── notebooks/
 │   └── medical_speech_colab.ipynb WP1, WP3, WP4  runs the pipeline on Colab
 ├── my_data/                      WP2  own medical speech data
-│   ├── sentences.csv / .txt          503 medical sentences
+│   ├── sentences.csv / .txt          701 sentences (503 medical)
 │   ├── make_plan.py                  assigns sentences to speakers
-│   ├── recording_plan.csv            every planned recording (1166)
+│   ├── recording_plan.csv            every planned recording (1750)
 │   ├── speaker_sheets/spk01-10.txt   printable sheets per speaker
 │   ├── consent_form.pdf / .md        consent form
 │   ├── speakers.csv                  speaker info, no names
@@ -70,7 +70,16 @@ mongolian-medical-speech/
 ├── 05_tts_baseline.py            WP5  MMS-TTS
 ├── 06_make_tts_dataset.py        WP5  custom voice dataset (optional)
 ├── 07_train_tts_vits.py          WP5  custom VITS voice (optional)
-└── 08_api_server.py              WP6  REST API /stt, /tts
+├── 08_api_server.py              WP6  REST API /stt, /tts
+├── 09_demo.py                    WP6  demo page
+├── 10_deploy_space.py            WP6  Hugging Face Space (optional)
+├── 11_public_server.py           WP6  demo + API with keys and limits
+├── 12_build_lexicon.py           WP4  word list for correction
+├── 13_eval_improved.py           WP4  decoding and correction evaluation
+├── 14_eval_tts.py                WP5  TTS intelligibility check
+├── asr_postprocess.py            WP4  medical-term correction
+├── train_mac.sh                  WP4  trains v3 on a Mac
+└── REPORT.md                     WP7  final report (draft)
 ```
 
 Generated folders (not in git): `data/asr/` (dataset), `outputs/` (trained models).
@@ -88,32 +97,33 @@ Generated folders (not in git): `data/asr/` (dataset), `outputs/` (trained model
 ### WP2: Data collection
 | ID | Task | Files | Status |
 |---|---|---|---|
-| 2.1 | Write the medical sentence set (503 sentences) | [my_data/sentences.csv](my_data/sentences.csv), [sentences.txt](my_data/sentences.txt) | ✅ |
+| 2.1 | Write the sentence set (503 medical + 198 conversation and everyday) | [my_data/sentences.csv](my_data/sentences.csv), [sentences.txt](my_data/sentences.txt) | ✅ |
 | 2.2 | Medical professional reviews the sentences | [my_data/sentences.csv](my_data/sentences.csv) | ⬜ |
-| 2.3 | Make the recording plan (10 speakers × ~117) | [my_data/make_plan.py](my_data/make_plan.py), [recording_plan.csv](my_data/recording_plan.csv), [speaker_sheets/](my_data/speaker_sheets/) | ✅ |
-| 2.4 | Consent forms signed, speaker info filled in | [my_data/consent_form.pdf](my_data/consent_form.pdf), [speakers.csv](my_data/speakers.csv) | ⬜ (speakers.csv is empty) |
+| 2.3 | Make the recording plan (10 speakers, 1750 files) | [my_data/make_plan.py](my_data/make_plan.py), [recording_plan.csv](my_data/recording_plan.csv), [speaker_sheets/](my_data/speaker_sheets/) | ✅ |
+| 2.4 | Consent forms signed, speaker info filled in | [my_data/consent_form.pdf](my_data/consent_form.pdf), [speakers.csv](my_data/speakers.csv) | ⬜ To confirm for spk01 and spk02 (speakers.csv is empty) |
 | 2.5 | Recording app | [my_data/record_app.py](my_data/record_app.py) | ✅ |
-| 2.6 | Record spk01 (117 files) | `my_data/wavs/` | ✅ |
-| 2.7 | Record spk02–spk10 (~1050 files) | `my_data/wavs/`, [speaker_sheets/](my_data/speaker_sheets/) | ⬜ |
-| 2.8 | Quality check and re-recording | [my_data/check_data.py](my_data/check_data.py) → [metadata.csv](my_data/metadata.csv), [qc_report.csv](my_data/qc_report.csv) | ✅ spk01 · ⬜ others |
+| 2.6 | Record spk01 (301 files, 19.2 min) | `my_data/wavs/` | ✅ |
+| 2.7 | Record spk02–spk10 | `my_data/wavs/`, [speaker_sheets/](my_data/speaker_sheets/) | 🔧 spk02: 64 files, 4.4 min · ⬜ spk03–spk10 |
+| 2.8 | Quality check and re-recording | [my_data/check_data.py](my_data/check_data.py) → [metadata.csv](my_data/metadata.csv), [qc_report.csv](my_data/qc_report.csv) | ✅ spk01, spk02 · ⬜ others |
 | 2.9 | Listen to a 5% sample to confirm audio matches text | [my_data/check_data.py](my_data/check_data.py) `--listen 0.05` | ⬜ |
 
 ### WP3: Data preparation
 | ID | Task | Files | Status |
 |---|---|---|---|
 | 3.1 | Text normalizer (numbers, units, punctuation) | [mn_text.py](mn_text.py) | ✅ |
-| 3.2 | Merge FLEURS, Common Voice and own data | [01_prepare_data.py](01_prepare_data.py) → `data/asr/` | ✅ (train, validation, test, medical_test built) |
-| 3.3 | Hold out whole speakers for testing (spk09, spk10) | [01_prepare_data.py](01_prepare_data.py), `load_custom()` (now a random 10% split) | ⬜ |
+| 3.2 | Merge FLEURS and own data (Common Voice optional) | [01_prepare_data.py](01_prepare_data.py) → `data/asr_v2/` | ✅ 3264 train, 405 validation, 949 test, plus own test sets |
+| 3.3 | Hold out whole speakers for testing | [01_prepare_data.py](01_prepare_data.py), `load_custom()` | ✅ spk02 held out (`new_speaker_test`); more speakers needed |
 
 ### WP4: ASR model
 | ID | Task | Files | Status |
 |---|---|---|---|
 | 4.1 | Baseline evaluation (original whisper-base) | [02_eval_asr.py](02_eval_asr.py) → `results/baseline_*` | ✅ Original Whisper writes Latin letters or repeats words; see results |
-| 4.2 | First fine-tune (spk01 data) | [03_finetune_whisper.py](03_finetune_whisper.py) → `outputs/whisper-small-mn/` | ✅ whisper-base, 1000 steps on Mac (`outputs/whisper-base-mn/final`): val WER 64.1%, CER 21.8%. Colab T4 200-step whisper-small test: WER 67.1%, CER 24.1%. Full whisper-small run to do |
-| 4.3 | Full fine-tune (all speakers) | [03_finetune_whisper.py](03_finetune_whisper.py) | ⬜ |
+| 4.2 | First fine-tune (spk01 data) | [03_finetune_whisper.py](03_finetune_whisper.py) → `outputs/whisper-small-mn/` | ✅ whisper-base, 1000 steps on Mac (`outputs/whisper-base-mn/final`): val WER 64.1%, CER 21.8%. Colab T4 200-step whisper-small test: WER 67.1%, CER 24.1% |
+| 4.3 | Fine-tune whisper-small with own recordings | [03_finetune_whisper.py](03_finetune_whisper.py), [train_mac.sh](train_mac.sh) | ✅ v2 (Colab, 106 own recordings) and v3 (Mac, 290 own recordings) · ⬜ with all 10 speakers |
 | 4.4 | Try whisper-medium (if GPU allows) | [03_finetune_whisper.py](03_finetune_whisper.py) | ⬜ |
-| 4.5 | Error analysis (drug names, numbers, units) | [02_eval_asr.py](02_eval_asr.py) → `results/*.csv`, [REPORT.md](REPORT.md#5-findings) | 🔧 First findings: numbers/units mostly right, drug names hardest |
-| 4.6 | Add targeted sentences and retrain | [my_data/sentences.csv](my_data/sentences.csv), [make_plan.py](my_data/make_plan.py) | ⬜ |
+| 4.5 | Error analysis (drug names, numbers, units) | [02_eval_asr.py](02_eval_asr.py) → `results/*.csv`, [REPORT.md](REPORT.md#5-findings) | 🔧 Drug names hardest; v3 also makes dose errors (500 mg → 5 mg). Not yet measured separately |
+| 4.6 | Add more sentences and retrain | [my_data/sentences.csv](my_data/sentences.csv), [extend_plan.py](my_data/extend_plan.py) | ✅ 198 conversation and everyday sentences, v3 · ⬜ more drug names |
+| 4.7 | Medical-term correction | [asr_postprocess.py](asr_postprocess.py), [13_eval_improved.py](13_eval_improved.py) | ✅ v2 `medical_test` WER 61.2% → 50.7% |
 
 ### WP5: TTS
 | ID | Task | Files | Status |
@@ -121,12 +131,13 @@ Generated folders (not in git): `data/asr/` (dataset), `outputs/` (trained model
 | 5.1 | MMS-TTS baseline with the normalizer | [05_tts_baseline.py](05_tts_baseline.py), [mn_text.py](mn_text.py) (`tts_text`) | ✅ `facebook/mms-tts-mon`; ө→ѳ and ш→щ mapped (missing from its alphabet) |
 | 5.2 | Listening test (MOS, 5–10 listeners, 20 sentences) | (new: MOS sheet) | ⬜ |
 | 5.3 | Custom VITS voice (optional) | [06_make_tts_dataset.py](06_make_tts_dataset.py), [07_train_tts_vits.py](07_train_tts_vits.py) | ⬜ Skipped: needs 1+ hour from one speaker |
+| 5.4 | Automatic intelligibility check | [14_eval_tts.py](14_eval_tts.py) | ✅ WER 53.8% → 47.9% with slower, steadier settings |
 
 ### WP6: System integration
 | ID | Task | Files | Status |
 |---|---|---|---|
 | 6.1 | API with baseline models | [08_api_server.py](08_api_server.py) | ✅ |
-| 6.2 | Switch in the fine-tuned ASR model | [08_api_server.py](08_api_server.py) (`ASR_MODEL`) | ✅ `/stt` and `/tts` tested with `outputs/whisper-base-mn/final` |
+| 6.2 | Switch in the fine-tuned ASR model | [08_api_server.py](08_api_server.py) (`ASR_MODEL`) | ✅ `/stt` and `/tts` tested with `outputs/whisper-base-mn/final`; set `ASR_MODEL` to v3 for the final demo |
 | 6.3 | Gradio demo page | [09_demo.py](09_demo.py) | ✅ STT (original vs fine-tuned), TTS, results tabs |
 | 6.4 | Test with sample medical audio | [04_transcribe.py](04_transcribe.py), [08_api_server.py](08_api_server.py), [09_demo.py](09_demo.py) | ✅ |
 
@@ -134,7 +145,7 @@ Generated folders (not in git): `data/asr/` (dataset), `outputs/` (trained model
 | ID | Task | Files | Status |
 |---|---|---|---|
 | 7.1 | Setup and run guide | [README.md](README.md) | ✅ |
-| 7.2 | Fill in the results table | [PROJECT_PLAN.md](#results-fill-in-after-training), [REPORT.md](REPORT.md#4-results) | ✅ whisper-base; whisper-small to add |
+| 7.2 | Fill in the results table | [PROJECT_PLAN.md](#results), [REPORT.md](REPORT.md#4-results) | ✅ v1, v2 and v3 |
 | 7.3 | Write the final report | [REPORT.md](REPORT.md) | 🔧 Draft written |
 | 7.4 | Prepare the presentation and demo | [09_demo.py](09_demo.py) | 🔧 Demo ready, slides to do |
 
@@ -142,13 +153,13 @@ Generated folders (not in git): `data/asr/` (dataset), `outputs/` (trained model
 
 | # | Milestone | Done when | Status |
 |---|---|---|---|
-| M1 | **Setup complete** | One project folder, Colab runs | 🔧 |
+| M1 | **Setup complete** | One project folder, Colab runs | ✅ |
 | M2 | **Baseline ready** | Baseline WER/CER recorded, API runs with stock models | ✅ |
 | M3 | **Pipeline proven** | First fine-tune finishes end to end | ✅ |
-| M4 | **Data collected** | 10 speakers recorded and checked (~1.6 h) | ⬜ (1 of 10) |
-| M5 | **Main model trained** | Fine-tuned model beats the baseline on a held-out speaker test | 🔧 Beats baseline on held-out sentences (same speaker) |
+| M4 | **Data collected** | 10 speakers recorded and checked (~1.6 h) | 🔧 2 of 10 speakers, 23.6 min |
+| M5 | **Main model trained** | Fine-tuned model beats the baseline on a held-out speaker test | ✅ v3: 26.4% WER on spk02, starting model 49.4% |
 | M6 | **TTS evaluated** | MOS score recorded | ⬜ |
-| M7 | **System delivered** | Final API and demo work | ✅ (with whisper-base) |
+| M7 | **System delivered** | Final API and demo work | 🔧 Works; check it once with v3 |
 | M8 | **Project closed** | Report and presentation done | 🔧 Report draft + demo done |
 
 **Order of work:** M1 → M2 → M3 → (M4 runs alongside) → M5 → M6 → M7 → M8
@@ -158,12 +169,12 @@ Generated folders (not in git): `data/asr/` (dataset), `outputs/` (trained model
 | Deliverable | Format | Files |
 |---|---|---|
 | Medical speech dataset (private) | WAV + CSV | `my_data/wavs/`, [my_data/metadata.csv](my_data/metadata.csv) |
-| Fine-tuned Whisper model | Model files on Google Drive | `outputs/whisper-small-mn/final` |
+| Fine-tuned Whisper model | Model files | `outputs/whisper-small-mn-med-mac/final` (v3) |
 | Text normalizer | Python | [mn_text.py](mn_text.py) |
 | REST API | Python (FastAPI) | [08_api_server.py](08_api_server.py) |
-| Demo | Gradio app | (new) |
-| Evaluation results | WER/CER table, MOS score | [section 8](#results-fill-in-after-training) |
-| Final report | PDF/DOCX | (new) |
+| Demo | Gradio app | [09_demo.py](09_demo.py) |
+| Evaluation results | WER/CER table, MOS score | [section 8](#results) |
+| Final report | PDF/DOCX | [REPORT.md](REPORT.md) (draft) |
 
 ## 8. Success criteria (KPIs)
 
@@ -176,18 +187,21 @@ Generated folders (not in git): `data/asr/` (dataset), `outputs/` (trained model
 | Recorded data | ≥ 1.5 hours, 10 speakers, all with consent | [my_data/qc_report.csv](my_data/qc_report.csv), [speakers.csv](my_data/speakers.csv) |
 | API | Both endpoints respond correctly | [08_api_server.py](08_api_server.py) |
 
-### Results (fill in after training)
+### Results
 
-| Model | WER `test` | CER `test` | WER `medical_test` | CER `medical_test` |
-|---|---|---|---|---|
-| whisper-base (original) | 651.9% | 483.8% | 2064.2% | 1837.4% |
-| whisper-base fine-tuned (1000 steps) | **63.4%** | **22.0%** | **71.6%** | **30.1%** |
-| whisper-small (original) | | | | |
-| whisper-small fine-tuned | | | | |
+WER / CER, lower is better. v2 and v3 use greedy decoding and medical-term correction.
 
-`test` = first 100 FLEURS test sentences, `medical_test` = 11 held-out own recordings. Over 100% = the original model invents repeated text; 54 of 100 of its outputs were in Latin letters. Details: [REPORT.md](REPORT.md#4-results).
+| Model | `medical_test` (11) | `new_speaker_test` (64) | FLEURS test |
+|---|---|---|---|
+| whisper-base (original) | 2064.2% / 1837.4% | – | 651.9% / 483.8% (100 sentences) |
+| v1: whisper-base fine-tuned | 71.6% / 30.1% | – | 63.4% / 22.0% (100 sentences) |
+| v2: `whisper-small-mn-med` | 50.7% / 22.6% | 39.7% / 16.1% | 16.2% / 6.0% (50 sentences) |
+| **v3: `whisper-small-mn-med-mac`** | **40.3% / 20.5%** | **26.4% / 10.6%** | 17.2% / 6.8% (50 sentences) |
 
-**Validation results so far (spk01 data only, 117 recordings):**
+Over 100% = the original model invents repeated text; 54 of 100 of its outputs were in Latin letters.
+`medical_test` is very small, so `new_speaker_test` is the better guide. Details: [REPORT.md](REPORT.md#4-results).
+
+**Validation during the first runs (spk01, first 117 recordings):**
 
 | Model | Where | Steps | WER `validation` | CER `validation` |
 |---|---|---|---|---|
@@ -196,8 +210,6 @@ Generated folders (not in git): `data/asr/` (dataset), `outputs/` (trained model
 | whisper-base fine-tuned | Mac (MPS) | 500 | 68.0% | 23.3% |
 | whisper-base fine-tuned | Mac (MPS) | 750 | 65.2% | 22.9% |
 | whisper-base fine-tuned | Mac (MPS) | 1000 | **64.1%** | **21.8%** |
-
-WER is high because there is only one speaker and 117 recordings; CER shows most characters are already correct.
 
 ## 9. Risks and mitigation
 
@@ -224,7 +236,7 @@ WER is high because there is only one speaker and 117 recordings; CER shows most
 
 ## 11. Ethics and privacy
 
-- Every speaker signs [the consent form](my_data/consent_form.pdf), and [speakers.csv](my_data/speakers.csv) stores no names.
+- Every speaker must sign [the consent form](my_data/consent_form.pdf), and [speakers.csv](my_data/speakers.csv) stores no names.
 - No real patient data is used.
 - Recordings are never uploaded to public platforms ([.gitignore](.gitignore) keeps them out of git).
 - The system is only an aid: a person must check every transcribed dose and diagnosis.
