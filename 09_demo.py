@@ -10,6 +10,7 @@ Tabs:
                       fine-tuned model side by side.
   2. Text -> Speech : type Mongolian medical text, hear it in your own voice (15_voice_server.py),
                       or in the Meta MMS voice if your own is not set up.
+  PUBLIC=1 ./start_demo.command   # public link that also uses your voice
   start_demo.command starts the voice server and this demo together.
   3. Results        : WER / CER table from results/*.log (made by 02_eval_asr.py).
 """
@@ -41,8 +42,9 @@ FT_MODEL = os.getenv("ASR_MODEL", V3_MODEL if os.path.isdir(V3_MODEL) else "outp
 FT_NAME = ("Fine-tuned model (ours)" if FT_MODEL.startswith("outputs/") or "-med" in FT_MODEL
            else "Mongolian-trained Whisper")
 # Your own voice (15_voice_server.py) is the default when it is set up on this computer.
-# Never on a public link: visitors could make it say anything.
-VOICE_URL = "" if PUBLIC else os.getenv(
+# This includes public links: anyone with the link can make it say anything, so share the link with care
+# and stop the demo afterwards. VOICE_URL="" turns your voice off.
+VOICE_URL = os.getenv(
     "VOICE_URL", "http://127.0.0.1:8001" if os.path.exists("my_voice/ref.wav") else "").rstrip("/")
 MY_VOICE, MMS_VOICE = "My voice (AI copy)", "Meta MMS"
 BASE_MODEL = os.getenv("BASE_MODEL", "openai/whisper-base")

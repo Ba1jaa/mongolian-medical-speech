@@ -197,7 +197,7 @@ No model was trained for this. Numbers are written in the spoken form before a n
 
 The voice sounded clearly more natural to the author, but no listening test was done, so there is no score to
 compare with MMS-TTS. It is much slower than MMS-TTS on the 8 GB Mac, so finished sentences are saved and reused.
-The recording is private, and the public demo link and API use only MMS-TTS. The voice is labelled as an AI copy in the demo.
+The recording is private, and the API uses only MMS-TTS. The voice is labelled as an AI copy in the demo.
 
 ## 5. Findings
 
