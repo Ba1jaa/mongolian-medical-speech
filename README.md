@@ -252,7 +252,7 @@ Three tabs: **Speech → Text** (record or pick a medical test recording; shows 
 .venv-voice/bin/python 15_voice_server.py                                   # terminal 1
 python 09_demo.py                                                           # terminal 2
 ```
-Choose the voice in the **Listen** tab. `my_voice/` is private and not in git. `PUBLIC=1 ./start_demo.command` makes a public link that also uses this voice: anyone with the link can make it say anything, so stop the demo when you are done.
+Choose the voice in the **Listen** tab. **Fast** uses 12 steps instead of 32; sentences already made in best quality are reused. `my_voice/` is private and not in git. `PUBLIC=1 ./start_demo.command` makes a public link that also uses this voice: anyone with the link can make it say anything, so stop the demo when you are done.
 
 ### Optional: custom TTS voice
 Needs 1+ hours from a single speaker. Put the recordings in `my_voice/raw/` with `my_voice/metadata.csv` (`path,text`), then:

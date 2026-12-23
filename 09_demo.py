@@ -47,6 +47,7 @@ FT_NAME = ("Fine-tuned model (ours)" if FT_MODEL.startswith("outputs/") or "-med
 VOICE_URL = os.getenv(
     "VOICE_URL", "http://127.0.0.1:8001" if os.path.exists("my_voice/ref.wav") else "").rstrip("/")
 MY_VOICE, MMS_VOICE = "My voice (AI copy)", "Meta MMS"
+FAST, BEST = "Fast", "Best quality (slower)"
 BASE_MODEL = os.getenv("BASE_MODEL", "openai/whisper-base")
 TTS_MODEL = os.getenv("TTS_MODEL", "facebook/mms-tts-mon")
 DEVICE = "cuda" if torch.cuda.is_available() else ("mps" if torch.backends.mps.is_available() else "cpu")
@@ -93,9 +94,9 @@ def transcribe(audio_path, reference):
     return ft, base, score
 
 
-def my_voice(text):
+def my_voice(text, fast=True):
     """(sample rate, audio) from 15_voice_server.py."""
-    req = urllib.request.Request(VOICE_URL + "/speak", json.dumps({"text": text}).encode(),
+    req = urllib.request.Request(VOICE_URL + "/speak", json.dumps({"text": text, "fast": fast}).encode(),
                                  {"Content-Type": "application/json"})
     try:
         with urllib.request.urlopen(req, timeout=600) as r:
@@ -107,11 +108,11 @@ def my_voice(text):
     return sr, wav
 
 
-def speak(text, voice=MMS_VOICE):
+def speak(text, voice=MMS_VOICE, quality=FAST):
     if not text or not text.strip():
         return None, ""
     if VOICE_URL and voice == MY_VOICE:
-        audio = my_voice(text)
+        audio = my_voice(text, fast=quality == FAST)
         if audio:
             return audio, voice_text(text)
         gr.Warning("The voice server is not running, so this is the Meta MMS voice. Use start_demo.command.")
@@ -188,10 +189,11 @@ with gr.Blocks(title="Mongolian Medical Speech",
         txt_in = gr.Textbox(label="Mongolian text", lines=3, value=TTS_EXAMPLES[0][0])
         voice_in = gr.Radio([MY_VOICE, MMS_VOICE] if VOICE_URL else [MMS_VOICE], label="Voice",
                             value=MY_VOICE if VOICE_URL else MMS_VOICE, visible=bool(VOICE_URL))
+        quality_in = gr.Radio([FAST, BEST], label="My voice: speed", value=FAST, visible=bool(VOICE_URL))
         speak_btn = gr.Button("Speak", variant="primary")
         tts_out = gr.Audio(label="Speech", type="numpy")
         norm_out = gr.Textbox(label="Normalized text (numbers and units written out)")
-        speak_btn.click(speak, [txt_in, voice_in], [tts_out, norm_out])
+        speak_btn.click(speak, [txt_in, voice_in, quality_in], [tts_out, norm_out])
         gr.Examples(TTS_EXAMPLES, txt_in)
     with gr.Tab("📊 Results"):
         res_md = gr.Markdown(results_table())

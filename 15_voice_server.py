@@ -37,6 +37,8 @@ from mn_text import DEMO_SENTENCES, voice_text
 REF_WAV, REF_TXT, CACHE = "my_voice/ref.wav", "my_voice/ref.txt", "my_voice/cache"
 SEED = int(os.getenv("VOICE_SEED", "0"))         # another number = another reading of the sentence
 SPEED = float(os.getenv("VOICE_SPEED", "1.0"))   # 0.9 = slower
+BEST_STEPS = 32
+FAST_STEPS = int(os.getenv("VOICE_FAST_STEPS", "12"))  # F5-TTS has tuned schedules for 5, 6, 7, 10, 12 and 16
 REPO = "btsee/oron-tts"
 
 for path in (REF_WAV, REF_TXT):
@@ -66,16 +68,25 @@ def load():
     return _model, _norm
 
 
-def synthesize(text: str) -> str:
-    """Path of a wav with `text` in your voice."""
+def cache_path(spoken: str, steps: int) -> str:
+    extra = "" if steps == BEST_STEPS else f"|{steps}"
+    key = hashlib.sha256(f"{ref_id}|{SEED}|{SPEED}|{spoken}{extra}".encode()).hexdigest()[:20]
+    return f"{CACHE}/{key}.wav"
+
+
+def synthesize(text: str, fast: bool = False) -> str:
+    """Path of a wav with `text` in your voice. fast: about 2.5x quicker, may sound slightly less clean."""
     spoken = voice_text(text)
-    key = hashlib.sha256(f"{ref_id}|{SEED}|{SPEED}|{spoken}".encode()).hexdigest()[:20]
-    path = f"{CACHE}/{key}.wav"
+    best = cache_path(spoken, BEST_STEPS)
+    if os.path.exists(best):  # already made in best quality: no reason to make a fast one
+        return best
+    steps = FAST_STEPS if fast else BEST_STEPS
+    path = cache_path(spoken, steps)
     with _lock:
         if not os.path.exists(path):
             model, norm = load()
             wav, sr, _ = model.infer(ref_file=REF_WAV, ref_text=norm.normalize(ref_text, strict=True),
-                                     gen_text=norm.normalize(spoken, strict=True), nfe_step=32, cfg_strength=2.0,
+                                     gen_text=norm.normalize(spoken, strict=True), nfe_step=steps, cfg_strength=2.0,
                                      sway_sampling_coef=-1.0, speed=SPEED, seed=SEED)
             sf.write(path + ".tmp", wav, sr, format="WAV")
             os.replace(path + ".tmp", path)  # never leave a half-written file in the cache
@@ -87,6 +98,7 @@ app = FastAPI(title="My voice")
 
 class SpeakRequest(BaseModel):
     text: str = Field(min_length=1, max_length=500)
+    fast: bool = False
 
 
 @app.post("/speak")
@@ -94,7 +106,7 @@ def speak(req: SpeakRequest):
     if not req.text.strip():
         raise HTTPException(400, "Empty text")
     try:
-        return FileResponse(synthesize(req.text), media_type="audio/wav")
+        return FileResponse(synthesize(req.text, req.fast), media_type="audio/wav")
     except ValueError as e:  # the normalizer refuses text it cannot read
         raise HTTPException(400, f"Cannot read this text: {e}")
 
@@ -113,4 +125,8 @@ if __name__ == "__main__":
         for s in DEMO_SENTENCES:
             print(synthesize(s), "|", voice_text(s), flush=True)
     else:
+        def preload():  # so the first new sentence does not also wait for the model
+            with _lock:
+                load()
+        threading.Thread(target=preload, daemon=True).start()
         uvicorn.run(app, host="127.0.0.1", port=args.port)  # this computer only
