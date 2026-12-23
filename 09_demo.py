@@ -8,8 +8,9 @@ Step 9 - Demo for presentations: Mongolian medical speech-to-text and text-to-sp
 Tabs:
   1. Speech -> Text : record or upload audio; compares the original Whisper with the
                       fine-tuned model side by side.
-  2. Text -> Speech : type Mongolian medical text, hear it (Meta MMS, Mongolian). With VOICE_URL set,
-                      also in your own voice (start 15_voice_server.py first).
+  2. Text -> Speech : type Mongolian medical text, hear it in your own voice (15_voice_server.py),
+                      or in the Meta MMS voice if your own is not set up.
+  start_demo.command starts the voice server and this demo together.
   3. Results        : WER / CER table from results/*.log (made by 02_eval_asr.py).
 """
 import glob
@@ -34,12 +35,15 @@ from mn_text import DEMO_SENTENCES, normalize_text, tts_text, tune_tts, voice_te
 
 # PUBLIC=1: make a temporary public link (gradio.live) and hide the private example recordings.
 PUBLIC = os.getenv("PUBLIC") == "1"
-FT_MODEL = os.getenv("ASR_MODEL", "outputs/whisper-base-mn/final")
+V3_MODEL = "outputs/whisper-small-mn-med-mac/final"  # best model, see REPORT.md 4.6
+FT_MODEL = os.getenv("ASR_MODEL", V3_MODEL if os.path.isdir(V3_MODEL) else "outputs/whisper-base-mn/final")
 # Our own fine-tunes: local outputs/ folders or the published Hub copy (Ba1jaa/whisper-small-mn-med).
 FT_NAME = ("Fine-tuned model (ours)" if FT_MODEL.startswith("outputs/") or "-med" in FT_MODEL
            else "Mongolian-trained Whisper")
-# Your own voice (15_voice_server.py). Never on a public link: visitors could make it say anything.
-VOICE_URL = "" if PUBLIC else os.getenv("VOICE_URL", "").rstrip("/")
+# Your own voice (15_voice_server.py) is the default when it is set up on this computer.
+# Never on a public link: visitors could make it say anything.
+VOICE_URL = "" if PUBLIC else os.getenv(
+    "VOICE_URL", "http://127.0.0.1:8001" if os.path.exists("my_voice/ref.wav") else "").rstrip("/")
 MY_VOICE, MMS_VOICE = "My voice (AI copy)", "Meta MMS"
 BASE_MODEL = os.getenv("BASE_MODEL", "openai/whisper-base")
 TTS_MODEL = os.getenv("TTS_MODEL", "facebook/mms-tts-mon")
@@ -97,7 +101,7 @@ def my_voice(text):
     except urllib.error.HTTPError as e:
         raise gr.Error(f"My voice: {e.read().decode(errors='replace')[:200]}")
     except OSError:
-        raise gr.Error("The voice server is not running. Start 15_voice_server.py, or choose Meta MMS.")
+        return None  # not running
     return sr, wav
 
 
@@ -105,7 +109,10 @@ def speak(text, voice=MMS_VOICE):
     if not text or not text.strip():
         return None, ""
     if VOICE_URL and voice == MY_VOICE:
-        return my_voice(text), voice_text(text)
+        audio = my_voice(text)
+        if audio:
+            return audio, voice_text(text)
+        gr.Warning("The voice server is not running, so this is the Meta MMS voice. Use start_demo.command.")
     if PUBLIC:
         text = text[:int(os.getenv("MAX_TEXT_CHARS", "500"))]
     norm = tts_text(text)
@@ -158,7 +165,7 @@ def short(model):
 with gr.Blocks(title="Mongolian Medical Speech",
                delete_cache=(3600, 3600) if PUBLIC else None) as demo:  # public: delete uploads hourly
     gr.Markdown("# 🩺 Mongolian Medical Speech AI\n"
-                "Speech-to-text (fine-tuned Whisper) and text-to-speech (Meta MMS) for Mongolian medical language.")
+                "Speech-to-text (fine-tuned Whisper) and text-to-speech for Mongolian medical language.")
     with gr.Tab("🎤 Speak"):  # short tab names: all three fit on a phone screen
         with gr.Row():
             with gr.Column():

@@ -188,6 +188,17 @@ The correction step matters less for v3. Without it, WER is 47.8% on `medical_te
 | метформин тав зуу миллиграмм өдөрт нэг удаа хоолны дараа ууна | метапхирин тав миллиграмм өдөрт нэг удаа хоолны дараа ууна | drug name, and **500 mg became 5 mg** |
 | гемоглобин нэг зуун дөчин зургаа грамм л байна | гемоглобинд оршин зургаа кг л байна | value and unit |
 
+### 4.7 A natural voice for the demo ([15_voice_server.py](15_voice_server.py))
+
+MMS-TTS is easy to run but sounds artificial. The demo therefore uses OronTTS (`btsee/oron-tts`, an F5-TTS model
+trained for Mongolian), which copies a voice from one short recording, here 6 seconds of the author's own voice.
+No model was trained for this. Numbers are written in the spoken form before a noun ("таван миллиграмм", not
+"тав миллиграмм"), and punctuation is kept so that the speech has pauses.
+
+The voice sounded clearly more natural to the author, but no listening test was done, so there is no score to
+compare with MMS-TTS. It is much slower than MMS-TTS on the 8 GB Mac, so finished sentences are saved and reused.
+The recording is private, and the public demo link and API use only MMS-TTS. The voice is labelled as an AI copy in the demo.
+
 ## 5. Findings
 
 1. **The original Whisper cannot write Mongolian.** It answers in Latin letters or gets stuck repeating
@@ -212,7 +223,7 @@ The correction step matters less for v3. Without it, WER is 47.8% on `medical_te
   so the corrected scores may be too optimistic for drugs outside the list.
 - **Dose and number errors** are not measured separately.
 - **Sentences** have not been reviewed by a medical professional.
-- **TTS** was not fine-tuned and was not rated by listeners (MOS not measured).
+- **TTS** was not fine-tuned, and neither voice was rated by listeners (MOS not measured).
 - **Prototype only, not for clinical use.** A person must check every transcribed dose and diagnosis.
 
 ## 7. Next steps
@@ -221,12 +232,12 @@ The correction step matters less for v3. Without it, WER is 47.8% on `medical_te
 2. Measure errors in drug names, numbers and units separately from WER.
 3. Train the full `whisper-small` model on Colab with all recordings (v3 trained only the decoder).
 4. Have a medical professional review the sentences.
-5. Run a listening test (MOS) for TTS.
+5. Run a listening test (MOS) that compares the two TTS voices.
 6. Connect the API to a health information system test page.
 
 ## 8. How to run the demo
 
 ```bash
 source .venv/bin/activate
-ASR_MODEL=outputs/whisper-small-mn-med-mac/final python 09_demo.py   # v3; open http://127.0.0.1:7860
+python 09_demo.py   # v3; open http://127.0.0.1:7860
 ```

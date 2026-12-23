@@ -132,6 +132,7 @@ Generated folders (not in git): `data/asr/` (dataset), `outputs/` (trained model
 | 5.2 | Listening test (MOS, 5–10 listeners, 20 sentences) | (new: MOS sheet) | ⬜ |
 | 5.3 | Custom VITS voice (optional) | [06_make_tts_dataset.py](06_make_tts_dataset.py), [07_train_tts_vits.py](07_train_tts_vits.py) | ⬜ Skipped: needs 1+ hour from one speaker |
 | 5.4 | Automatic intelligibility check | [14_eval_tts.py](14_eval_tts.py) | ✅ WER 53.8% → 47.9% with slower, steadier settings |
+| 5.5 | Natural voice in the demo (OronTTS, own voice) | [15_voice_server.py](15_voice_server.py), [notebooks/my_voice_tts.ipynb](notebooks/my_voice_tts.ipynb) | ✅ Works on the Mac; no listening test yet |
 
 ### WP6: System integration
 | ID | Task | Files | Status |
